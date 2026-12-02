@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- ?v= busts GitHub Pages' 10-minute cache. Bump it on EVERY change to a file in
      assets/ or plans/, or phones will pair the new page with stale CSS/JS. -->
-<link rel="stylesheet" href="assets/plan.css?v=2026-10-19.6">
+<link rel="stylesheet" href="assets/plan.css?v=2026-12-01.1">
 </head>
 <body>
 
@@ -33,26 +33,29 @@
 
   <div class="view" data-view="dashboard">
     <section>
-      <h2 class="sec">The block</h2>
-      <p class="sec-sub">Intermediate level of the 24-week framework, capped at 55 mi/week and 21 mi long.</p>
-      <div class="stats" id="stats"></div>
+      <div id="pulse"></div>
+    </section>
+
+    <section>
+      <div class="tw" id="days"></div>
     </section>
 
     <section>
       <h2 class="sec">The shape of it</h2>
-      <p class="sec-sub">Planned in gray, what you actually ran in blue. Every value is also in the week list.</p>
+      <p class="sec-sub">Planned in gray, what you actually ran in blue — straight from Strava. Hover or tap any week for the numbers.</p>
       <div id="charts"></div>
     </section>
 
     <section>
-      <div id="thisWeek"></div>
+      <h2 class="sec">Shoes</h2>
+      <div class="shoes" id="shoes"></div>
     </section>
   </div>
 
   <div class="view" data-view="weeks">
     <section>
       <h2 class="sec">Week by week</h2>
-      <p class="sec-sub">Tap a week to open it. Tap <em>Log</em> on a session to record what you actually ran.</p>
+      <p class="sec-sub">Tap a week to open it. What you ran comes from Strava; <em>Strava ↗</em> opens the activity.</p>
       <div class="weeks" id="weeks"></div>
     </section>
   </div>
@@ -71,6 +74,12 @@
       <p class="sec-sub">Your base → stride → cadence → taper framework, with Houston raced at the seam.</p>
       <div class="phases" id="phases"></div>
     </section>
+
+    <section>
+      <h2 class="sec">The block</h2>
+      <p class="sec-sub">Intermediate level of the 24-week framework, capped at 55 mi/week and 21 mi long.</p>
+      <div class="stats" id="stats"></div>
+    </section>
   </div>
 
 </main>
@@ -82,17 +91,14 @@
       <div class="track"><div class="fill" id="progF" style="width:0%"></div></div>
     </div>
     <span class="sync" id="syncDot"></span>
-    <button type="button" id="btnExport">Export</button>
-    <button type="button" id="btnImport">Import</button>
-    <button type="button" id="btnReset">Reset</button>
   </div>
 </div>
 
-<script src="plans/road-to-boston-2027.js?v=2026-10-19.6"></script>
-<script src="assets/sync-config.js?v=2026-10-19.6"></script>
-<script src="assets/sync.js?v=2026-10-19.6"></script>
-<script src="assets/charts.js?v=2026-10-19.6"></script>
-<script src="assets/plan.js?v=2026-10-19.6"></script>
+<script src="plans/road-to-boston-2027.js?v=2026-12-01.1"></script>
+<!-- Written by the Strava sync (GitHub Action), which bumps its own ?v= on every change. -->
+<script src="plans/road-to-boston-2027.strava.js?v=0"></script>
+<script src="assets/charts.js?v=2026-12-01.1"></script>
+<script src="assets/plan.js?v=2026-12-01.1"></script>
 <script>renderPlan();</script>
 </body>
 </html>

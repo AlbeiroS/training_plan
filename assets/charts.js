@@ -124,13 +124,23 @@
     });
   }
 
+  /* A hard limit drawn across the plot: dashed ink, labelled, never a colour of its own. */
+  function capLine(svg, v, yMax, plotH, label) {
+    var y = PADT + plotH - (v / yMax) * plotH;
+    svg.appendChild(svgEl('line', { x1: PADL, y1: y, x2: W - PADR, y2: y, stroke: INK, 'stroke-width': 1.2,
+                                    'stroke-dasharray': '5 4', opacity: 0.55 }));
+    /* left end: the right end is where peak and race labels live */
+    text(svg, PADL + 4, y - 5, label, { anchor: 'start', fill: INK, size: 10.5, weight: 700, ls: '.04em' });
+  }
+
   function tipHead(w) { return '<strong>Week ' + w.n + ' · ' + w.title + '</strong><span>' + w.dates + '</span>'; }
 
   /* ================= 1 · weekly volume ================= */
-  function weeklyChart(plan, getLog, now) {
+  function weeklyChart(plan, getLog, now, m) {
     var weeks = plan.weeks, n = weeks.length, H = 274, PADB = 58;
     var planned = weeks.map(function (w) { return w.total; });
-    var actual = weeks.map(function (w) {
+    var actual = weeks.map(function (w, i) {
+      if (m && m.weeks[i]) return m.weeks[i].actual;     // every run, extras included
       var t = 0;
       w.s.forEach(function (s, i) { var L = getLog(w.n, i); if (L) t += +L.mi || 0; });
       return t;
@@ -163,6 +173,7 @@
       }
     });
 
+    if (m && m.caps) capLine(svg, m.caps.week, yMax, plotH, m.caps.week + ' mi cap');
     xLabels(svg, weeks, band, base + 16);
 
     /* phase strip — carries phase identity instead of the bar hue */
@@ -179,13 +190,13 @@
 
     hitBands(svg, weeks, band, plotH, function (w, i) {
       return tipHead(w) + '<span>Planned ' + fmt(planned[i]) + ' mi</span>' +
-             '<span>Logged ' + (actual[i] > 0 ? fmt(actual[i]) + ' mi' : '—') + '</span>';
+             '<span>Run ' + (actual[i] > 0 ? fmt(actual[i]) + ' mi' : '—') + '</span>';
     });
     return { svg: svg };
   }
 
   /* ================= 2 · long run ================= */
-  function longRunChart(plan, getLog, now) {
+  function longRunChart(plan, getLog, now, m) {
     var weeks = plan.weeks, n = weeks.length, H = 226, PADB = 34;
     /* the week's key session: the longest planned one (the race, in race weeks) */
     var keyIdx = weeks.map(function (w) {
@@ -204,6 +215,7 @@
     var f = frame({ H: H, PADB: PADB, n: n, yMax: yMax, step: 10, now: now,
                     label: 'Planned and logged long run for each week' });
     var svg = f.svg, plotH = f.plotH, band = f.band;
+    if (m && m.caps) capLine(svg, m.caps.long, yMax, plotH, m.caps.long + ' mi cap');
     function px(i) { return PADL + i * band + band / 2; }
     function py(v) { return PADT + plotH - (v / yMax) * plotH; }
 
@@ -279,12 +291,14 @@
      read as a flat line on zero. 'block' shows all of it. Both lines start
      from a zero origin at the left edge, so even one logged week draws a line
      rather than a lone dot. */
-  function cumulativeChart(plan, getLog, now, range) {
+  function cumulativeChart(plan, getLog, now, range, m) {
     var all = plan.weeks, H = 226, PADB = 34;
     var planned = [], actual = [], p = 0, a = 0, lastLogged = -1;
     all.forEach(function (w, i) {
       p += w.total;
-      w.s.forEach(function (s, k) {
+      if (m && m.weeks[i]) {
+        if (m.weeks[i].actual > 0) { a += m.weeks[i].actual; lastLogged = i; }
+      } else w.s.forEach(function (s, k) {
         var L = getLog(w.n, k);
         if (L) { a += +L.mi || 0; lastLogged = i; }
       });
@@ -347,10 +361,205 @@
     if (endIdx < 0) stat = 'Nothing logged yet';
     else {
       var d = actual[endIdx] - planned[endIdx];
-      stat = fmt(actual[endIdx]) + ' mi logged <span>· plan through week ' + all[endIdx].n + ': ' +
+      stat = fmt(actual[endIdx]) + ' mi run <span>· plan through week ' + all[endIdx].n + ': ' +
              fmt(planned[endIdx]) + ' mi' +
              (now && now.started ? ' (' + (d >= 0 ? '+' : '') + fmt(d) + ')' : '') + '</span>';
     }
+    return { svg: svg, stat: stat };
+  }
+
+  /* The "to date" charts zoom to the weeks so far plus a little runway. */
+  function shownWeeks(plan, now) {
+    var here = !now ? 0 : now.over ? plan.weeks.length - 1 : now.idx;
+    return plan.weeks.slice(0, Math.max(4, Math.min(plan.weeks.length, here + 2)));
+  }
+  function clock(sec) {
+    sec = Math.round(sec);
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function hm(sec) {
+    var h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+    return h ? h + 'h ' + m + 'm' : m + 'm';
+  }
+
+  /* ================= 4 · intensity (HR zones) =================
+     Ordered, so a single-hue ramp light → dark (validated --ordinal, all pass):
+     easy #86B6EF · moderate #2A78D6 · hard #104281. */
+  var Z_EASY = '#86B6EF', Z_MOD = '#2A78D6', Z_HARD = '#104281';
+  function intensityChart(plan, m, now) {
+    var weeks = shownWeeks(plan, now), n = weeks.length, H = 236, PADB = 34;
+    var f = frame({ H: H, PADB: PADB, n: n, yMax: 100, step: 25, now: now && !now.over && now.idx < n ? now : null,
+                    label: 'Share of running time in easy, moderate and hard heart-rate zones, by week' });
+    var svg = f.svg, plotH = f.plotH, band = f.band, base = PADT + plotH;
+    var barW = Math.min(30, band - 10), latest = null;
+
+    weeks.forEach(function (w, i) {
+      var z = m.weeks[i] && m.weeks[i].zones;
+      var cx = PADL + i * band + band / 2;
+      if (!z) {
+        if (i <= (now ? now.idx : 0)) text(svg, cx, base - 6, 'no HR', { size: 9.5 });
+        return;
+      }
+      var tot = z[0] + z[1] + z[2] + z[3] + z[4] || 1;
+      var parts = [[z[0] + z[1], Z_EASY, 'Easy (Z1–2)'], [z[2], Z_MOD, 'Moderate (Z3)'], [z[3] + z[4], Z_HARD, 'Hard (Z4–5)']];
+      var y = base;
+      parts.forEach(function (p, k) {
+        var h = (p[0] / tot) * plotH;
+        if (h < 0.5) return;
+        var top = k === parts.length - 1 || parts.slice(k + 1).every(function (q) { return q[0] / tot * plotH < 0.5; });
+        var gap = y === base ? 0 : 2;                               // 2px surface gap between segments
+        var hh = Math.max(0, h - gap);
+        svg.appendChild(svgEl('path', {
+          d: top ? barPath(cx - barW / 2, y - gap - hh, barW, hh, 4) : 'M' + (cx - barW / 2) + ',' + (y - gap) + 'h' + barW + 'v' + (-hh) + 'h' + (-barW) + 'Z',
+          fill: p[1]
+        }));
+        y -= h;
+      });
+      latest = { w: w, easy: Math.round(parts[0][0] / tot * 100), cover: m.weeks[i].zoneCover };
+    });
+    /* the 80/20 guide: easy should reach this line */
+    var y80 = base - 0.8 * plotH;
+    svg.appendChild(svgEl('line', { x1: PADL, y1: y80, x2: W - PADR, y2: y80, stroke: INK, 'stroke-width': 1.2, 'stroke-dasharray': '5 4', opacity: 0.55 }));
+    text(svg, W - PADR, y80 - 5, '80% easy', { anchor: 'end', fill: INK, size: 10.5, weight: 700 });
+
+    xLabels(svg, weeks, band, base + 18, 1);
+    hitBands(svg, weeks, band, plotH, function (w, i) {
+      var z = m.weeks[i] && m.weeks[i].zones;
+      if (!z) return tipHead(w) + '<span>No heart-rate data</span>';
+      var tot = z[0] + z[1] + z[2] + z[3] + z[4] || 1;
+      function row(lbl, s) { return '<span>' + lbl + ' ' + Math.round(s / tot * 100) + '% · ' + hm(s) + '</span>'; }
+      return tipHead(w) + row('Easy Z1–2', z[0] + z[1]) + row('Moderate Z3', z[2]) + row('Hard Z4–5', z[3] + z[4]);
+    });
+    var stat = latest
+      ? 'Week ' + latest.w.n + ': ' + latest.easy + '% easy <span>· most marathon training sits near 80%. ' +
+        (latest.easy < 70 ? 'The easy days are running too hard.' : latest.easy >= 78 ? 'Right where it should be.' : 'A little hot.') + '</span>'
+      : 'No heart-rate data yet';
+    return { svg: svg, stat: stat };
+  }
+
+  /* ================= 5 · interval reps against the target pace ================= */
+  function intervalsChart(plan, m) {
+    var sess = m.intervals.slice(-8), H = 236, PADB = 34;
+    var tgt = null;
+    plan.paces.forEach(function (p) {
+      if (p.key !== 'interval') return;
+      var t = (p.pace.match(/\d+:\d\d/g) || []).map(function (x) { var q = x.split(':'); return +q[0] * 60 + +q[1]; });
+      if (t.length) tgt = [Math.min.apply(null, t), Math.max.apply(null, t)];
+    });
+    var all = [];
+    sess.forEach(function (s) { s.reps.forEach(function (r) { all.push(r.pace); }); });
+    if (tgt) all.push(tgt[0], tgt[1]);
+    var lo = Math.floor((Math.min.apply(null, all) - 8) / 10) * 10, hi = Math.ceil((Math.max.apply(null, all) + 8) / 10) * 10;
+    var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Pace of every interval rep against the target pace' });
+    var plotH = H - PADT - PADB, n = Math.max(4, sess.length), band = (W - PADL - PADR) / n;
+    function py(p) { return PADT + ((p - lo) / (hi - lo)) * plotH; }      // faster = higher
+    if (tgt) {
+      svg.appendChild(svgEl('rect', { x: PADL, y: py(tgt[0]), width: W - PADL - PADR, height: py(tgt[1]) - py(tgt[0]), fill: NOWBG }));
+      text(svg, W - PADR - 4, py(tgt[0]) - 5, 'target ' + clock(tgt[0]) + '–' + clock(tgt[1]) + '/mi', { anchor: 'end', fill: INK, size: 10.5, weight: 700 });
+    }
+    var step = hi - lo > 60 ? 20 : 10;
+    for (var p = lo; p <= hi; p += step) {
+      svg.appendChild(svgEl('line', { x1: PADL, y1: py(p), x2: W - PADR, y2: py(p), stroke: GRID, 'stroke-width': 1 }));
+      text(svg, PADL - 8, py(p) + 4, clock(p), { anchor: 'end', size: 11 });
+    }
+    var onT = 0, last = null;
+    sess.forEach(function (s, i) {
+      var x0 = PADL + i * band, k = s.reps.length;
+      var d = new Date(s.date + 'T12:00:00');
+      text(svg, x0 + band / 2, PADT + plotH + 18, d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+      s.reps.forEach(function (r, j) {
+        var cx = x0 + band / 2 + (j - (k - 1) / 2) * Math.min(10, (band - 16) / k);
+        var c = svgEl('circle', { cx: cx, cy: py(r.pace), r: 4.5, fill: BLUE, stroke: SURF, 'stroke-width': 2 });
+        svg.appendChild(c);
+        var hit = svgEl('circle', { cx: cx, cy: py(r.pace), r: 9, fill: 'transparent' });
+        hoverable(hit, '<strong>' + s.date + ' · rep ' + (j + 1) + '</strong><span>' + r.m + ' m in ' + clock(r.s) +
+                       '</span><span>' + clock(r.pace) + '/mi' + (r.hr ? ' · HR ' + r.hr : '') + '</span>');
+        svg.appendChild(hit);
+      });
+      last = s;
+    });
+    if (last && tgt) last.reps.forEach(function (r) { if (r.pace >= tgt[0] - 3 && r.pace <= tgt[1] + 3) onT++; });
+    var stat = last
+      ? 'Latest, ' + last.date + ': ' + onT + ' of ' + last.reps.length + ' reps on target <span>· ' +
+        last.reps.map(function (r) { return clock(r.s); }).join(' · ') + '</span>'
+      : '';
+    return { svg: svg, stat: stat };
+  }
+
+  /* ================= 6 · training load (acute:chronic) ================= */
+  function loadChart(plan, m, now) {
+    var weeks = shownWeeks(plan, now), n = weeks.length, H = 216, PADB = 34;
+    var vals = weeks.map(function (w, i) { return m.load[i]; });
+    var top = Math.max(2, Math.ceil(Math.max.apply(null, vals.map(function (v) { return v || 0; })) * 2) / 2);
+    var f = frame({ H: H, PADB: PADB, n: n, yMax: top, step: 0.5, now: now && !now.over && now.idx < n ? now : null,
+                    label: 'Training load ratio at the end of each week' });
+    var svg = f.svg, plotH = f.plotH, band = f.band;
+    function px(i) { return PADL + i * band + band / 2; }
+    function py(v) { return PADT + plotH - (v / top) * plotH; }
+    svg.insertBefore(svgEl('rect', { x: PADL, y: py(1.3), width: W - PADL - PADR, height: py(0.8) - py(1.3), fill: NOWBG }), svg.firstChild.nextSibling);
+    text(svg, PADL + 6, py(1.3) + 13, 'sweet spot 0.8–1.3', { anchor: 'start', fill: INK, size: 10.5, weight: 700 });
+    svg.appendChild(svgEl('line', { x1: PADL, y1: py(1.5), x2: W - PADR, y2: py(1.5), stroke: INK, 'stroke-width': 1.2, 'stroke-dasharray': '5 4', opacity: 0.55 }));
+    text(svg, W - PADR, py(1.5) - 5, '1.5 injury risk', { anchor: 'end', fill: INK, size: 10.5, weight: 700 });
+    var d = '', lastI = -1;
+    vals.forEach(function (v, i) { if (v == null) return; d += (d ? 'L' : 'M') + px(i) + ',' + py(v); lastI = i; });
+    svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: BLUE, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    vals.forEach(function (v, i) {
+      if (v == null) return;
+      svg.appendChild(svgEl('circle', { cx: px(i), cy: py(v), r: 4.5, fill: BLUE, stroke: SURF, 'stroke-width': 2 }));
+    });
+    if (lastI >= 0) text(svg, px(lastI) + 9, py(vals[lastI]) + 4, vals[lastI].toFixed(2), { anchor: 'start', fill: INK, size: 12, weight: 700 });
+    xLabels(svg, weeks, band, PADT + plotH + 18, 1);
+    hitBands(svg, weeks, band, plotH, function (w, i) {
+      return tipHead(w) + '<span>Load ratio ' + (vals[i] != null ? vals[i].toFixed(2) : '—') + '</span>' +
+             '<span>Relative effort ' + (m.weeks[i] ? m.weeks[i].re : 0) + '</span>';
+    });
+    return { svg: svg, stat: m.acwr != null ? 'Today ' + m.acwr.toFixed(2) + ' <span>· the last 7 days of Strava relative effort against the 4-week average.</span>' : '' };
+  }
+
+  /* ================= 7 · easy-run efficiency ================= */
+  function efficiencyChart(plan, m, now) {
+    var weeks = shownWeeks(plan, now), n = weeks.length, H = 216, PADB = 34;
+    var start = new Date(plan.start + 'T00:00:00');
+    var pts = m.efficiency.map(function (e) {
+      return { e: e, x: (new Date(e.date + 'T12:00:00') - start) / 86400000 / 7 };
+    }).filter(function (p) { return p.x < n; });
+    var ys = pts.map(function (p) { return p.e.ef; });
+    var lo = Math.floor((Math.min.apply(null, ys.concat([1])) - 0.05) * 10) / 10;
+    var hi = Math.ceil((Math.max.apply(null, ys.concat([1.2])) + 0.05) * 10) / 10;
+    var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Metres covered per heartbeat on easy runs' });
+    var plotH = H - PADT - PADB, band = (W - PADL - PADR) / n;
+    function px(x) { return PADL + x * band; }
+    function py(v) { return PADT + plotH - ((v - lo) / (hi - lo)) * plotH; }
+    for (var v = lo; v <= hi + 1e-9; v += 0.1) {
+      svg.appendChild(svgEl('line', { x1: PADL, y1: py(v), x2: W - PADR, y2: py(v), stroke: GRID, 'stroke-width': 1 }));
+      text(svg, PADL - 8, py(v) + 4, v.toFixed(1), { anchor: 'end', size: 11 });
+    }
+    var trend = null;
+    if (pts.length >= 3) {
+      var mx = 0, my = 0;
+      pts.forEach(function (p) { mx += p.x; my += p.e.ef; });
+      mx /= pts.length; my /= pts.length;
+      var num = 0, den = 0;
+      pts.forEach(function (p) { num += (p.x - mx) * (p.e.ef - my); den += (p.x - mx) * (p.x - mx); });
+      var b = den ? num / den : 0, a0 = my - b * mx;
+      var x0 = pts[0].x, x1 = pts[pts.length - 1].x;
+      svg.appendChild(svgEl('path', { d: 'M' + px(x0) + ',' + py(a0 + b * x0) + 'L' + px(x1) + ',' + py(a0 + b * x1),
+                                      stroke: BLUE, 'stroke-width': 2, opacity: 0.45, fill: 'none' }));
+      trend = b;
+    }
+    pts.forEach(function (p) {
+      svg.appendChild(svgEl('circle', { cx: px(p.x), cy: py(p.e.ef), r: 4.5, fill: BLUE, stroke: SURF, 'stroke-width': 2 }));
+      var hit = svgEl('circle', { cx: px(p.x), cy: py(p.e.ef), r: 10, fill: 'transparent' });
+      hoverable(hit, '<strong>' + p.e.date + '</strong><span>' + p.e.ef.toFixed(2) + ' m per beat</span><span>' +
+                     clock(p.e.pace) + '/mi at HR ' + p.e.hr + '</span>');
+      svg.appendChild(hit);
+    });
+    weeks.forEach(function (w, i) { text(svg, PADL + i * band + band / 2, PADT + plotH + 18, w.n); });
+    var stat = !pts.length ? 'No easy runs with heart rate yet'
+      : trend == null ? pts.length + ' easy run' + (pts.length > 1 ? 's' : '') + ' with heart rate <span>· the trend line appears from three.</span>'
+      : (trend > 0.005 ? 'Improving' : trend < -0.005 ? 'Slipping' : 'Holding steady') +
+        ' <span>· more metres per heartbeat at easy effort means the aerobic engine is growing.</span>';
     return { svg: svg, stat: stat };
   }
 
@@ -425,7 +634,7 @@
     return seg;
   }
 
-  window.renderCharts = function (plan, getLog, now) {
+  window.renderCharts = function (plan, getLog, now, m) {
     var host = document.getElementById('charts');
     if (!host) return;
     var at = now && !now.over ? now : null;
@@ -434,24 +643,50 @@
     host.innerHTML = '';
     host.appendChild(card({
       title: 'Weekly volume',
-      sub: 'Each week: planned on the left, what you logged on the right. The strip underneath is the phase.',
-      legend: legendOf([['Planned', GRAY, 'key-bar'], ['Logged', BLUE, 'key-bar'], ['Race', RED]]),
-      chart: weeklyChart(plan, getLog, at)
+      sub: 'Each week: planned on the left, what you ran on the right. The strip underneath is the phase.',
+      legend: legendOf([['Planned', GRAY, 'key-bar'], ['Run', BLUE, 'key-bar'], ['Race', RED]]),
+      chart: weeklyChart(plan, getLog, at, m)
     }));
     host.appendChild(card({
       title: 'Long run',
       sub: 'The key session of each week — the Saturday long run, 10 miles building to 21, then the race itself.',
-      legend: legendOf([['Planned', GRAY, 'key-line'], ['Logged', BLUE, 'key-line'], ['Race', RED]]),
-      chart: longRunChart(plan, getLog, at)
+      legend: legendOf([['Planned', GRAY, 'key-line'], ['Run', BLUE, 'key-line'], ['Race', RED]]),
+      chart: longRunChart(plan, getLog, at, m)
     }));
+    if (m) {
+      host.appendChild(card({
+        title: 'Easy or hard?',
+        sub: 'How each week\'s running time split across your heart-rate zones. Easy should reach the dashed line.',
+        legend: legendOf([['Easy Z1–2', Z_EASY, 'key-bar'], ['Moderate Z3', Z_MOD, 'key-bar'], ['Hard Z4–5', Z_HARD, 'key-bar']]),
+        chart: intensityChart(plan, m, at)
+      }));
+      if (m.intervals && m.intervals.length) host.appendChild(card({
+        title: 'Interval reps',
+        sub: 'Every rep of every interval session, by pace. Higher is faster; the band is the plan\'s interval pace.',
+        legend: legendOf([['One rep', BLUE]]),
+        chart: intervalsChart(plan, m)
+      }));
+      host.appendChild(card({
+        title: 'Training load',
+        sub: 'Last 7 days against your 4-week average. Fitness builds inside the shaded band; past 1.5, injuries cluster.',
+        legend: legendOf([['Load ratio', BLUE, 'key-line']]),
+        chart: loadChart(plan, m, at)
+      }));
+      if (m.efficiency && m.efficiency.length) host.appendChild(card({
+        title: 'Aerobic efficiency',
+        sub: 'Metres covered per heartbeat on easy runs. Rising means the same effort is buying more speed.',
+        legend: legendOf([['Easy run', BLUE], ['Trend', BLUE, 'key-line']]),
+        chart: efficiencyChart(plan, m, at)
+      }));
+    }
     host.appendChild(card({
       title: 'Cumulative miles',
       sub: range === 'block'
         ? 'Running total against the plan across all ' + plan.weeks.length + ' weeks.'
         : 'Running total against the plan, zoomed to the weeks so far.',
       legend: legendOf([['Planned', GRAY, 'key-line'], ['Logged', BLUE, 'key-line']]),
-      chart: cumulativeChart(plan, getLog, now, range),
-      control: rangeControl(plan, range, function () { window.renderCharts(plan, getLog, now); })
+      chart: cumulativeChart(plan, getLog, now, range, m),
+      control: rangeControl(plan, range, function () { window.renderCharts(plan, getLog, now, m); })
     }));
     window.centerChartsOnNow();
   };

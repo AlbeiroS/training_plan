@@ -36,15 +36,20 @@ real daily structure lives in the derived plan JSON here.
 index.html                   the Oct 2026 half plan — self-contained, pre-refactor
 road-to-boston-2027.html     thin page, ~50 lines
 assets/plan.css              shared styles for every derived plan
-assets/plan.js               shared renderer + logger
+assets/plan.js               shared renderer (read-only)
 assets/charts.js             inline-SVG charts
-assets/sync.js               log sync to a Google Sheet
-assets/sync-config.js        the /exec URL + token (empty = local-only)
+assets/sync-config.js        the Sheet's /exec URL + token (read by the sync script)
 apps-script/Code.gs          the Sheet-side endpoint, pasted into Apps Script
-plans/road-to-boston-2027.js plan data (sets window.PLAN_DATA)
+plans/road-to-boston-2027.js plan data (sets window.PLAN_DATA) — authored
+plans/road-to-boston-2027.strava.js  what was run (window.PLAN_ACTUALS) — GENERATED, never edit
+scripts/strava-sync.mjs      Strava → snapshot + Sheet; run by the workflow
+scripts/strava/build.mjs     pure part: match runs to sessions, compute indicators
+scripts/strava/api.mjs       the only file that knows Strava's field names
+scripts/strava-auth.mjs      one-time OAuth; stores the GitHub secrets
+.github/workflows/strava-sync.yml  9 am / 2 pm / 8 pm Houston + manual button
 ```
 
-Script order in the page matters: plan data → sync-config → sync → charts → plan.
+Script order in the page matters: plan data → strava snapshot → charts → plan.
 
 Adding a race = one data file plus one thin HTML page. `index.html` still holds the
 old half-marathon plan inline; fold it into the shared renderer and turn the root into
@@ -109,32 +114,58 @@ Hash-routed views, no framework: `#dashboard` (default) · `#weeks` · `#paces` 
 The hero only shows on the dashboard (`body:not(.v-dashboard) .hero`). The nav is
 sticky. `#weeks` scrolls to and opens the current week.
 
-The dashboard is: hero → block stats → charts → a "this week" card you can log from
-(the athlete asked for the card below the charts).
+The dashboard is: hero → status tiles (this week, load, marathon estimate, longest run)
++ alerts → this week as seven day tiles → charts → shoes. Block stats live on
+`#phases`. Status colours (`--good/--warn/--bad`) always come with an icon and a word.
 "This week" is computed from `start`; before the block begins it shows week 1 as
 "up next".
 
-## Logging and sync
+## Strava sync (the page is read-only)
 
-Two tiers, and the split is the point: **plans live in git, logs live in a Sheet.**
-Authored content wants version history; captured data wants to be queryable and to
-outlive any one device.
+The page no longer takes input. **Strava is the source of truth for what was run.**
+`.github/workflows/strava-sync.yml` runs `scripts/strava-sync.mjs` at 9 am, 2 pm and
+8 pm Houston time (cron lists both CST and CDT hours; a gate step drops the rest) and
+on the manual "Run workflow" button. It:
 
-A log entry records what was actually run, keyed `"<week>-<sessionIndex>"`:
-`{ mi, time, note, at }`. `time` is normalised to `h:mm:ss`/`m:ss`; pace is derived,
-never stored locally. The editor (bottom sheet on phones) accepts `:`, `.` or spaces as
-time separators so the phone's decimal keypad is enough. The original format stored
-`true` per key — `normalize()` upgrades those to the planned distance on load, and
-also drops entries for sessions that no longer exist.
+1. refreshes a Strava access token from the `STRAVA_REFRESH_TOKEN` secret. Strava can
+   rotate the refresh token and retire the old one; the workflow writes the new one
+   back with `gh secret set`, using the `SECRETS_PAT` secret (a fine-grained PAT with
+   *Secrets: read/write* on this repo only — `GITHUB_TOKEN` cannot write secrets).
+2. lists runs since 35 days before the plan start (the load ratio needs 28 days of
+   history), fetching laps, best efforts and HR streams **once** per activity (≤40 per
+   run, Strava allows 100 calls / 15 min). The snapshot file is the cache.
+3. matches runs to sessions by what the run *was* (laps, distance, Race flag), not by
+   the day — a Tuesday workout run on Wednesday still ticks Tuesday. An easy jog never
+   ticks an interval or tempo session; it becomes an "extra". Week totals count every
+   run, extras included.
+4. upserts the Sheet (same POST the page used to make — keys, columns and the
+   plain-text column rule below are unchanged). A note typed by hand is kept.
+5. writes `plans/<plan>.strava.js` and bumps **only that link's** `?v=` in the page, then
+   commits if anything changed. This is the one exception to "one version string for
+   all links": the data file has no code coupling, so it versions on its own.
 
-- `localStorage` under `storageKey` is always written first, so the UI never waits on
-  the network and logging works with no signal. It does **not** survive clearing site
-  data — the Export/Import JSON buttons are the manual backup path.
-- `assets/sync.js` + `apps-script/Code.gs` push the log to a Google Sheet. Changes
-  queue in `<storageKey>:pending` (each with a unique `stamp`, so an edit made while a
-  flush is in flight is not lost) and flush when they can; on load the Sheet is the
-  source of truth with anything pending applied on top. The bottom bar shows
-  `synced` / `syncing` / `offline` / `local only`.
+Local runs: `node scripts/strava-sync.mjs --fixture f.json` (offline, normalised
+activities) or with the three `STRAVA_*` env vars (`--no-sheet` to leave the Sheet
+alone). Never commit a fixture-built snapshot: its activities lack `detail: true`, so
+the next live run would refetch them anyway, but the page would show fake data until
+then.
+
+One-time setup (the athlete does this, not Claude — it involves their secrets):
+create an API app at strava.com/settings/api with callback domain `localhost`, run
+`node scripts/strava-auth.mjs` in a terminal, add `SECRETS_PAT`, press Run workflow.
+
+Indicators (all computed in `build.mjs`, the page only draws): weekly run vs planned,
+long run vs plan and the 21 mi cap, HR-zone split (80/20), interval reps vs the plan's
+interval pace, acute:chronic load from Strava relative effort, easy-run metres per
+heartbeat, aerobic decoupling on runs over an hour, marathon estimate (Riegel ×1.06
+from the best **race-flagged** effort in 12 weeks — training efforts are excluded on
+purpose), shoe mileage. Alerts: caps, long runs >125% of plan, +10% week jumps, load
+>1.3/1.5, easy days over Z2 HR, shoes past 400/500 mi.
+
+The repo is public, so everything in the snapshot (paces, HR) is public. The Sheet was
+already readable with the token in `sync-config.js`. No GPS or polylines are stored.
+
+## The Sheet
 
 Sheet columns: `plan key week session day type planned_mi actual_mi time pace notes
 done updated_at`, one row per session, upserted by `(plan, key)`. Removing a log sets
@@ -142,20 +173,16 @@ done updated_at`, one row per session, upserted by `(plan, key)`. Removing a log
 text** — otherwise Sheets turns a key like `3-1` into 1 March and `1:22:10` into a
 time-of-day, silently corrupting the log. Keep that if you touch `Code.gs`.
 
-Sync is **on** (since Oct 19, 2026): `assets/sync-config.js` points at the athlete's
-deployed Apps Script. Emptying `url` there turns it off and everything still works
-locally. The deployed script is a **copy** pasted into the Sheet's Apps Script editor —
+The deployed script is a **copy** pasted into the Sheet's Apps Script editor —
 editing `apps-script/Code.gs` in this repo changes nothing live. A change to it must be
 pasted over there and deployed as a **new version** (Deploy → Manage deployments →
 edit → New version); the `/exec` URL stays the same. The athlete renamed the Sheet tab
 (`SHEET_NAME` differs from the repo copy's `'log'`) — check theirs before pasting over.
 
-The POST deliberately uses `Content-Type: text/plain` so the browser treats it as a
-simple request and sends no CORS preflight — Apps Script does not answer `OPTIONS`.
-Don't "fix" that to `application/json`; it breaks the write path.
-
-Security: a public static page cannot hold a secret, so the token is visible in
-source. This is obscure, not secure. The Sheet's revision history is the undo.
+The POST deliberately uses `Content-Type: text/plain` so it is a simple request with no
+CORS preflight — Apps Script does not answer `OPTIONS`. Don't "fix" that to
+`application/json`. The token is visible in source: obscure, not secure. The Sheet's
+revision history is the undo.
 
 ## Charts
 
