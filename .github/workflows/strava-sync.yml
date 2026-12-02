@@ -4,9 +4,11 @@ name: Strava sync
 # offsets are listed (CST = UTC-6, CDT = UTC-5); the gate step below lets only
 # the runs that land on a target hour through. GitHub can start a scheduled run
 # late, so the hour after each target also counts.
+# Minute 17, not 0: GitHub drops scheduled runs under load, and the top of the
+# hour is when everyone's cron fires (the first 9 am slot, Dec 2, never ran).
 on:
   schedule:
-    - cron: '0 1,2,14,15,19,20 * * *'
+    - cron: '17 1,2,14,15,19,20 * * *'
   workflow_dispatch:        # the "Run workflow" button, also in the GitHub phone app
 
 permissions:
