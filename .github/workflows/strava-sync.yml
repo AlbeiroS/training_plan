@@ -6,6 +6,8 @@ name: Strava sync
 # late, so the hour after each target also counts.
 # Minute 17, not 0: GitHub drops scheduled runs under load, and the top of the
 # hour is when everyone's cron fires (the first 9 am slot, Dec 2, never ran).
+# If the schedule never fires at all (no "schedule" runs, not even skipped
+# ones), GitHub has lost track of it: push any edit to this file to re-register.
 on:
   schedule:
     - cron: '17 1,2,14,15,19,20 * * *'
