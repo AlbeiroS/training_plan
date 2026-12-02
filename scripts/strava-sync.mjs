@@ -121,16 +121,34 @@ async function sheetPush(cfg, changes) {
   return d.written;
 }
 
-/* Strava fills miles and time; a note typed by hand is kept. */
-function merge(plan, strava, sheet) {
-  const out = {}, changes = [];
+/* Strava fills miles and time; a note typed by hand is kept.
+
+   Hand-logged rows from before the sync can disagree with Strava on WHICH session a
+   run belongs to (week 5: the Tuesday easy run was logged by hand under Tuesday's
+   intervals; Strava files it under Wednesday's Z2). Showing both would count one run
+   twice, so in any week Strava has runs for, a hand-logged row Strava did not match
+   is dropped from the page — and its note moves onto the Strava run from that day.
+   Weeks with no Strava runs at all keep their hand-logged rows. The Sheet rows are
+   left alone either way. */
+function merge(plan, strava, sheet, extras) {
+  const out = {}, changes = [], noteFor = {};
+  const weeksWithRuns = new Set(Object.keys(strava).map((k) => k.split('-')[0]).concat(Object.keys(extras || {})));
+  const isManual = (n) => n && !/^Strava/.test(n);
   Object.keys(sheet).forEach((k) => {
     const v = sheet[k];
-    if (+v.mi > 0) out[k] = { mi: +v.mi, time: v.time || '', note: v.note || '', src: 'manual' };
+    if (!(+v.mi > 0) || strava[k]) return;
+    const [w, i] = k.split('-').map(Number);
+    if (!weeksWithRuns.has(String(w))) {
+      out[k] = { mi: +v.mi, time: v.time || '', note: v.note || '', src: 'manual' };
+      return;
+    }
+    const day = plan.weeks[w - 1].s[i].day;
+    const home = Object.keys(strava).find((sk) => sk.split('-')[0] === String(w) && strava[sk].day === day);
+    if (home && isManual(v.note) && !(sheet[home] && isManual(sheet[home].note))) noteFor[home] = v.note;
   });
   Object.keys(strava).forEach((k) => {
     const L = strava[k], old = sheet[k];
-    const manualNote = old && old.note && !/^Strava/.test(old.note) ? old.note : '';
+    const manualNote = old && isManual(old.note) ? old.note : noteFor[k] || '';
     const note = manualNote || L.note;
     out[k] = { ...L, note, auto: L.note, src: 'strava' };
     if (!old || +old.mi !== L.mi || (old.time || '') !== L.time || (old.note || '') !== note) {
@@ -189,7 +207,7 @@ async function main() {
     try { sheet = await sheetPull(cfg); }
     catch (e) { log('Sheet read failed (' + e.message + ') — not writing to it this run'); }
   }
-  const { logged, changes } = merge(plan, stravaLogged, sheet);
+  const { logged, changes } = merge(plan, stravaLogged, sheet, metrics.extras);
   if (useSheet && changes.length) log('Sheet: ' + (await sheetPush(cfg, changes)) + ' rows written');
   else if (useSheet) log('Sheet: already up to date');
 
