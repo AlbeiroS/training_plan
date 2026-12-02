@@ -18,7 +18,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { build, clock, parseDay } from './strava/build.mjs';
-import { refreshToken, client, fromSummary, fromDetail, hrZonesOf, RateLimited } from './strava/api.mjs';
+import { refreshToken, client, fromSummary, fromDetail, fromStreams, hrZonesOf, RateLimited } from './strava/api.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLAN_ID = 'road-to-boston-2027';
@@ -62,17 +62,34 @@ async function fromStrava(plan, cache) {
 
   const prev = Object.fromEntries((cache.activities || []).map((a) => [a.id, a]));
   const planStart = parseDay(plan.start);
-  let fetched = 0, deferred = 0;
+  /* Time-in-zone is computed from the HR stream when an activity is first fetched.
+     If the zones change in Strava (Settings → My Performance), every cached activity
+     was split on the old zones — refetch just its stream and split it again. */
+  const zk = JSON.stringify(hrZones);
+  let fetched = 0, rezoned = 0, deferred = 0;
   const acts = [];
   for (const s of summaries) {
     const a = fromSummary(s);
     const old = prev[a.id];
-    if (old && old.detail) Object.assign(a, { detail: true, laps: old.laps, best: old.best, zones: old.zones, drift: old.drift });
-    else if (parseDay(a.start) >= planStart) {
+    if (old && old.detail) {
+      Object.assign(a, { detail: true, laps: old.laps, best: old.best, zones: old.zones, drift: old.drift, zk: old.zk });
+      if (a.zk !== zk && a.hr) {
+        if (fetched + rezoned < DETAIL_BUDGET) {
+          try {
+            const st = await api.streams(a.id);
+            const z = fromStreams(st, hrZones);
+            Object.assign(a, { zones: z.zones, drift: z.drift, zk });
+            rezoned++;
+          } catch (e) {
+            if (e instanceof RateLimited) deferred++; else throw e;
+          }
+        } else deferred++;
+      }
+    } else if (parseDay(a.start) >= planStart) {
       if (fetched < DETAIL_BUDGET) {
         try {
           const [d, st] = await Promise.all([api.detail(a.id), api.streams(a.id).catch(() => null)]);
-          Object.assign(a, fromDetail(d, st, hrZones));
+          Object.assign(a, fromDetail(d, st, hrZones), { zk });
           fetched++;
         } catch (e) {
           if (e instanceof RateLimited) { deferred++; } else throw e;
@@ -82,6 +99,7 @@ async function fromStrava(plan, cache) {
     acts.push(a);
   }
   log('Strava: ' + summaries.length + ' runs, ' + fetched + ' fetched in detail' +
+      (rezoned ? ', ' + rezoned + ' re-split on new HR zones' : '') +
       (deferred ? ', ' + deferred + ' left for the next run' : '') + ', ' + api.calls() + ' API calls');
 
   /* shoes: mileage from /athlete, brand/model/description from /gear once */
