@@ -579,7 +579,33 @@
     return l;
   }
 
-  /* o = { title, sub, legend, chart: {svg, stat}, control } */
+  /* The ranges here must match the tile in plan.js and the bands in loadChart. */
+  var LOAD_EXPLAIN = {
+    q: 'What is training load, and how do I read it?',
+    a: '<p><strong>How it is worked out.</strong> Strava gives every run a <em>Relative Effort</em> score from ' +
+       'your heart rate: how long you spent in each zone, with the hard zones counting more. The ratio is ' +
+       'the last 7 days of those scores divided by your average week over the last 28 days. ' +
+       '<strong>1.0 means this week looks like your usual month.</strong></p>' +
+       '<dl class="explain-r">' +
+       '<dt><i class="sc-lo"></i>Under 0.8 · Easing off</dt><dd>Normal in a down week or the taper. For several ' +
+       'weeks in a row it means fitness is starting to fade.</dd>' +
+       '<dt><i class="sc-ok"></i>0.8–1.3 · Sweet spot</dt><dd>Load is rising at a pace the body adapts to. ' +
+       'Most of the block should sit here.</dd>' +
+       '<dt><i class="sc-hi"></i>1.3–1.5 · Climbing fast</dt><dd>Fine for one week, for example after a down ' +
+       'week. Don’t stack two of them.</dd>' +
+       '<dt><i class="sc-top"></i>Over 1.5 · Spike</dt><dd>The range where injuries cluster in the research. ' +
+       'Make the next hard day easy, or take the rest day.</dd>' +
+       '</dl>' +
+       '<p><strong>It measures change, not size.</strong> A 55-mile week after a month of 50s reads about 1.1; ' +
+       'a 40-mile week after a month of 20s reads near 2. That is why a big week can be safe and a ' +
+       'modest one can be a spike.</p>' +
+       '<p><strong>Your heart rate.</strong> The ratio compares you with yourself, so a naturally high heart ' +
+       'rate does not skew it. Changing your zones in Strava can shift it for up to four weeks, while ' +
+       'scores from the old and new zones are mixed.</p>' +
+       '<p class="explain-f">A guide, not a rule: how your legs feel still wins.</p>'
+  };
+
+  /* o = { title, sub, legend, chart: {svg, stat}, control, explain: {q, a}, explainId } */
   function card(o) {
     var c = document.createElement('div');
     c.className = 'chart-card';
@@ -604,6 +630,13 @@
     scroll.className = 'chart-scroll';
     scroll.appendChild(o.chart.svg);
     c.appendChild(scroll);
+    if (o.explain) {
+      var d = document.createElement('details');
+      d.className = 'explain';
+      if (o.explainId) d.id = o.explainId;
+      d.innerHTML = '<summary>' + o.explain.q + '</summary><div class="explain-b">' + o.explain.a + '</div>';
+      c.appendChild(d);
+    }
     return c;
   }
 
@@ -670,7 +703,8 @@
         title: 'Training load',
         sub: 'Last 7 days against your 4-week average. Fitness builds inside the shaded band; past 1.5, injuries cluster.',
         legend: legendOf([['Load ratio', BLUE, 'key-line']]),
-        chart: loadChart(plan, m, at)
+        chart: loadChart(plan, m, at),
+        explain: LOAD_EXPLAIN, explainId: 'load-explain'
       }));
       if (m.efficiency && m.efficiency.length) host.appendChild(card({
         title: 'Aerobic efficiency',

@@ -279,7 +279,8 @@
       var a = m.acwr;
       var al = a > 1.5 ? 'bad' : a > 1.3 || a < 0.8 ? 'warn' : 'good';
       grid.appendChild(tile('Training load', a.toFixed(2) + '<small>×</small>',
-        'Last 7 days vs your 4-week average. 0.8–1.3 builds fitness safely.',
+        'Last 7 days vs your 4-week average. 0.8–1.3 builds fitness safely. ' +
+        '<button type="button" class="tile-more" data-open="load-explain">How to read this ↓</button>',
         al, a > 1.5 ? 'Spiking' : a > 1.3 ? 'Climbing fast' : a < 0.8 ? 'Detraining' : 'Sweet spot',
         { scale: scale(a, 2, [[0, 0.8, 'lo'], [0.8, 1.3, 'ok'], [1.3, 1.5, 'hi'], [1.5, 2, 'top']], ['0.8', '1.3', '1.5']) }));
     }
@@ -592,6 +593,17 @@
 
     renderHero(); renderStats(); renderPaces(); renderPhases();
     renderPulse(); renderDays(); renderWeeks(); renderShoes(); renderBar(); drawCharts();
+
+    /* "How to read this" on a tile opens the matching explainer under a chart.
+       Not an anchor link: the hash is the router's. */
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-open]');
+      if (!b) return;
+      var d = document.getElementById(b.getAttribute('data-open'));
+      if (!d) return;
+      d.open = true;
+      d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
 
     window.addEventListener('hashchange', route);
     route();

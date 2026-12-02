@@ -192,6 +192,21 @@ p.sec-sub{color:var(--muted);font-size:.88rem;margin-bottom:16px}
 .chart-stat{font-size:.86rem;font-weight:700;color:var(--ink);margin:-4px 0 10px;line-height:1.45}
 .chart-stat span{font-weight:500;color:var(--ink-2)}
 
+.tile-more{display:inline;background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--logged);
+  text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.explain{border-top:1px dashed var(--line);margin-top:8px;padding-top:4px;scroll-margin-top:70px}
+.explain summary{cursor:pointer;font-size:.84rem;font-weight:700;color:var(--ink);padding:8px 0;list-style-position:inside}
+.explain-b{font-size:.84rem;color:var(--ink-2);line-height:1.5;padding-bottom:8px}
+.explain-b p{margin:0 0 10px}
+.explain-b strong{color:var(--ink)}
+.explain-r{margin:0 0 12px;display:grid;grid-template-columns:1fr;gap:2px 0}
+.explain-r dt{font-weight:700;color:var(--ink);display:flex;align-items:center;gap:8px;margin-top:6px}
+.explain-r dt i{flex:0 0 22px;height:8px;border-radius:4px}
+.explain-r dd{margin:0 0 0 30px}
+.explain-r .sc-lo{background:#E2DED4} .explain-r .sc-ok{background:#C9E5C6}
+.explain-r .sc-hi{background:#F6DFA4} .explain-r .sc-top{background:#F1BDB8}
+.explain-f{color:var(--muted);font-style:italic}
+
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:20px;overflow:hidden;flex:0 0 auto}
 .seg button{font-size:.64rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
   background:transparent;border:0;color:var(--muted);padding:0 12px;min-height:30px;cursor:pointer}
