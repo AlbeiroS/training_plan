@@ -1,0 +1,9 @@
+{
+  "name": "training-plan",
+  "private": true,
+  "description": "Scripts for the training plan pages: Strava sync and the Claude coach. The pages themselves need no build.",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  }
+}

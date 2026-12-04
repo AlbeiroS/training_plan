@@ -80,6 +80,16 @@ export function fromDetail(detail, streams, hrZones) {
   return { detail: true, laps, best, ...fromStreams(streams, hrZones) };
 }
 
+/* How the athlete said it felt: the private note, the description and Strava's
+   perceived-exertion slider (1–10). PRIVATE — the sync hands this to the coach
+   and never writes it to the public snapshot. Fields Strava leaves out are null. */
+export function feelOf(detail) {
+  const note = String(detail.private_note || '').trim();
+  const desc = String(detail.description || '').trim();
+  const rpe = detail.perceived_exertion != null ? Number(detail.perceived_exertion) : null;
+  return note || desc || rpe != null ? { note, desc, rpe } : null;
+}
+
 /* Time in each HR zone, and aerobic decoupling (Pa:HR drift) for runs of an
    hour or more: how much less speed each heartbeat buys in the second half. */
 /* maxDt caps one sample's weight, so a paused watch does not count as running;

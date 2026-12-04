@@ -18,7 +18,9 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { build, clock, parseDay } from './strava/build.mjs';
-import { refreshToken, client, fromSummary, fromDetail, fromStreams, hrZonesOf, RateLimited } from './strava/api.mjs';
+import { refreshToken, client, fromSummary, fromDetail, fromStreams, hrZonesOf, feelOf, RateLimited } from './strava/api.mjs';
+import { blockScore } from './strava/score.mjs';
+import { buildContext, coachKey, runCoach } from './coach/coach.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLAN_ID = 'road-to-boston-2027';
@@ -27,6 +29,7 @@ const OUT_FILE = path.join(ROOT, 'plans', PLAN_ID + '.strava.js');
 const PAGES = [path.join(ROOT, PLAN_ID + '.html')];
 const DETAIL_BUDGET = 40;          // new activities fetched per run (2 calls each; Strava allows 100 / 15 min)
 const LOOKBACK_DAYS = 35;          // before the plan start, so the 28-day load ratio has history
+const FEEL_DAYS = 3;               // re-read notes/effort on runs this recent: a note is often typed hours later
 
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
@@ -66,13 +69,18 @@ async function fromStrava(plan, cache) {
      If the zones change in Strava (Settings → My Performance), every cached activity
      was split on the old zones — refetch just its stream and split it again. */
   const zk = JSON.stringify(hrZones);
-  let fetched = 0, rezoned = 0, deferred = 0;
+  let fetched = 0, rezoned = 0, deferred = 0, felt = 0;
+  const recent = Date.now() - FEEL_DAYS * 86400000;
   const acts = [];
   for (const s of summaries) {
     const a = fromSummary(s);
     const old = prev[a.id];
     if (old && old.detail) {
       Object.assign(a, { detail: true, laps: old.laps, best: old.best, zones: old.zones, drift: old.drift, zk: old.zk });
+      if (new Date(s.start_date).getTime() >= recent) {
+        try { a._feel = feelOf(await api.detail(a.id)); felt++; }
+        catch (e) { if (!(e instanceof RateLimited)) throw e; }
+      }
       if (a.zk !== zk && a.hr) {
         if (fetched + rezoned < DETAIL_BUDGET) {
           try {
@@ -89,7 +97,7 @@ async function fromStrava(plan, cache) {
       if (fetched < DETAIL_BUDGET) {
         try {
           const [d, st] = await Promise.all([api.detail(a.id), api.streams(a.id).catch(() => null)]);
-          Object.assign(a, fromDetail(d, st, hrZones), { zk });
+          Object.assign(a, fromDetail(d, st, hrZones), { zk, _feel: feelOf(d) });
           fetched++;
         } catch (e) {
           if (e instanceof RateLimited) { deferred++; } else throw e;
@@ -100,6 +108,7 @@ async function fromStrava(plan, cache) {
   }
   log('Strava: ' + summaries.length + ' runs, ' + fetched + ' fetched in detail' +
       (rezoned ? ', ' + rezoned + ' re-split on new HR zones' : '') +
+      (felt ? ', notes re-read on ' + felt + ' recent' : '') +
       (deferred ? ', ' + deferred + ' left for the next run' : '') + ', ' + api.calls() + ' API calls');
 
   /* shoes: mileage from /athlete, brand/model/description from /gear once */
@@ -202,6 +211,22 @@ function writeSnapshot(snap) {
   return true;
 }
 
+/* ---------- coach ---------- */
+/* Asks Claude only when the latest run or a recent note changed (the key is a hash,
+   so the public file says nothing about the notes). --coach-dry prints what would
+   be sent; --no-coach skips the call. */
+async function coachStep(plan, metrics, logged, acts, today, previous) {
+  const ctx = buildContext({ plan, metrics, logged, acts, today, score: metrics.score, previous });
+  if (!ctx) return previous;
+  const key = coachKey(ctx);
+  if (flag('--coach-dry')) { log(JSON.stringify(ctx, null, 1)); log('Coach key ' + key + (previous && previous.key === key ? ' (unchanged)' : ' (would call)')); return previous; }
+  if (flag('--no-coach')) return previous;
+  if (previous && previous.key === key) { log('Coach: nothing new since ' + previous.run.date); return previous; }
+  if (!process.env.ANTHROPIC_API_KEY) { log('Coach: ANTHROPIC_API_KEY not set — skipped'); return previous; }
+  const next = await runCoach(ctx, log);
+  return next ? { ...next, key } : previous;
+}
+
 /* ---------- main ---------- */
 async function main() {
   const plan = loadGlobal(PLAN_FILE, 'PLAN_DATA');
@@ -229,6 +254,10 @@ async function main() {
   if (useSheet && changes.length) log('Sheet: ' + (await sheetPush(cfg, changes)) + ' rows written');
   else if (useSheet) log('Sheet: already up to date');
 
+  /* the weighted block score (code) and the coach's read (Claude) */
+  metrics.score = blockScore(plan, metrics, logged, today);
+  const coach = await coachStep(plan, metrics, logged, src.acts, today, cache.coach || null);
+
   const keep = parseDay(plan.start) - LOOKBACK_DAYS * 86400000;
   const snap = {
     plan: PLAN_ID,
@@ -236,11 +265,12 @@ async function main() {
     today,
     logged,
     metrics,
+    coach,
     shoes: src.shoes || [],
     hrZones: src.hrZones || null,
     activities: src.acts.filter((a) => parseDay(a.start) >= keep)
       .sort((a, b) => (a.start < b.start ? -1 : 1))
-      .map((a) => ({ ...a, mi: Math.round(a.mi * 1000) / 1000 }))
+      .map(({ _feel, ...a }) => ({ ...a, mi: Math.round(a.mi * 1000) / 1000 }))   // notes never reach the public file
   };
   log(writeSnapshot(snap) ? 'Wrote ' + path.relative(ROOT, OUT_FILE) : 'No change');
 }

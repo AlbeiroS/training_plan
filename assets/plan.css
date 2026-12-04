@@ -130,6 +130,34 @@ p.sec-sub{color:var(--muted);font-size:.88rem;margin-bottom:16px}
 .alert strong{display:block;font-size:.88rem;line-height:1.3}
 .alert span{display:block;font-size:.8rem;color:var(--ink-2);line-height:1.4}
 
+/* ---------- COACH'S READ ---------- */
+.coach{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 15px 10px}
+.coach-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.coach-h h3{font-family:var(--f-head);font-weight:800;font-size:1.2rem;text-transform:uppercase;letter-spacing:.03em}
+.coach-h span{font-size:.72rem;color:var(--muted)}
+.coach-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.cr{border:1px solid var(--line);border-radius:10px;padding:12px 13px;background:#FBFAF7;min-width:0}
+.cr-k{font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.cr-v{font-family:var(--f-head);font-weight:800;font-size:2rem;line-height:1.05;margin:4px 0 6px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.cr-v small{font-size:.95rem;color:var(--muted);font-weight:700;margin-left:-6px}
+.cr-v em{font-style:normal;font-family:var(--f-body);font-size:.78rem;font-weight:700;color:var(--ink-2)}
+.cr strong{display:block;font-size:.92rem;line-height:1.3;margin-bottom:4px}
+.cr p{font-size:.84rem;color:var(--ink-2);line-height:1.5}
+.cr-how{margin-top:8px;border-top:1px dashed var(--line);padding-top:4px}
+.cr-how summary{cursor:pointer;font-size:.78rem;font-weight:700;padding:6px 0}
+.cr-how ul{list-style:none;margin:2px 0 8px;padding:0;display:grid;gap:7px}
+.cr-how li{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:2px 8px;align-items:center;font-size:.76rem}
+.cr-how li span{grid-column:1/-1;color:var(--ink)}
+.cr-how li span small{color:var(--muted)}
+.cr-how li i{height:6px;border-radius:3px;background:var(--logged-track);overflow:hidden;display:block}
+.cr-how li i b{display:block;height:100%;background:var(--logged)}
+.cr-how li em{font-style:normal;font-weight:700;text-align:right}
+.cr-how li .cr-d{grid-column:1/-1;color:var(--muted);font-size:.7rem}
+.cr-how p{font-size:.72rem;color:var(--muted)}
+.coach-adj{margin-top:10px}
+.coach-adj h4{font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:2px}
+.coach-f{font-size:.74rem;color:var(--muted);margin:8px 0 2px}
+
 /* ---------- THE WEEK AS SEVEN DAYS ---------- */
 .days-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .days-h h3{font-family:var(--f-head);font-weight:800;font-size:1.35rem;text-transform:uppercase;line-height:1.05}

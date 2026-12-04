@@ -330,6 +330,88 @@
     }
   }
 
+  /* ================= dashboard: the coach's read ================= */
+  /* PLAN_ACTUALS.coach is written by scripts/coach/coach.mjs (Claude) after a new
+     run or note; metrics.score is the weighted block score, computed in code. */
+  function renderCoach() {
+    var box = $('coach');
+    if (!box) return;
+    box.innerHTML = '';
+    var m = M(), sc = m && m.score, c = ACT && ACT.coach;
+    if (!sc && !c) return;
+
+    var card = el('div', 'coach');
+    var head = el('div', 'coach-h');
+    head.appendChild(el('h3', null, 'Coach’s read'));
+    if (c) {
+      var mins = Math.round((Date.now() - Date.parse(c.at)) / 60000);
+      var ago = mins < 60 ? mins + ' min' : mins < 2880 ? Math.round(mins / 60) + ' h' : Math.round(mins / 1440) + ' d';
+      head.appendChild(el('span', null, 'Claude · ' + ago + ' ago · from Strava and your notes'));
+    }
+    card.appendChild(head);
+
+    var grid = el('div', 'coach-grid');
+
+    /* last run */
+    if (c && c.run) {
+      var r = el('div', 'cr');
+      var d = parseDate(c.run.date);
+      r.appendChild(el('div', 'cr-k', 'Last run · ' + DAYS[(d.getDay() + 6) % 7] + ' ' +
+        d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })));
+      r.appendChild(el('div', 'cr-v', esc(c.run.score) + '<small>/10</small>'));
+      r.appendChild(el('strong', null, esc(c.run.headline)));
+      r.appendChild(el('p', null, esc(c.run.summary)));
+      grid.appendChild(r);
+    }
+
+    /* the block */
+    if (sc) {
+      var b = el('div', 'cr');
+      b.appendChild(el('div', 'cr-k', 'The block · weeks ' + sc.weeks[0] + '–' + sc.weeks[1]));
+      var tr = c && c.block ? { up: '↗ Improving', steady: '→ Steady', down: '↘ Slipping' }[c.block.trend] : '';
+      b.appendChild(el('div', 'cr-v', esc(sc.score) + '<small>/100</small>' + (tr ? '<em>' + tr + '</em>' : '')));
+      if (c && c.block) {
+        b.appendChild(el('strong', null, esc(c.block.headline)));
+        b.appendChild(el('p', null, esc(c.block.summary)));
+      } else {
+        b.appendChild(el('p', null, 'Claude’s read appears here after your next run, once the coach is switched on.'));
+      }
+      var how = el('details', 'cr-how');
+      var rows = sc.parts.map(function (p) {
+        return '<li><span>' + esc(p.label) + ' <small>' + p.weight + '%</small></span>' +
+          '<i><b style="width:' + Math.round(p.value * 100) + '%"></b></i>' +
+          '<em>' + Math.round(p.value * 100) + '</em><small class="cr-d">' + esc(p.detail) + '</small></li>';
+      }).join('');
+      how.innerHTML = '<summary>How the ' + sc.score + ' is built</summary><ul>' + rows + '</ul>' +
+        '<p>A weighted score over the last four weeks, computed from Strava — not by Claude.</p>';
+      b.appendChild(how);
+      grid.appendChild(b);
+    }
+    card.appendChild(grid);
+
+    /* suggested changes to the plan */
+    if (c && c.adjustments && c.adjustments.length) {
+      var adj = el('div', 'coach-adj');
+      adj.appendChild(el('h4', null, 'Suggested changes to the plan'));
+      c.adjustments.forEach(function (a) {
+        var lv = a.urgency === 'now' ? 'bad' : a.urgency === 'this_week' ? 'warn' : 'info';
+        var word = a.urgency === 'now' ? 'Now' : a.urgency === 'this_week' ? 'This week' : 'Consider';
+        var row = el('div', 'alert a-' + lv);
+        row.appendChild(el('i', null, lv === 'info' ? 'i' : '!'));
+        var t = el('div');
+        t.appendChild(el('strong', null, esc(word) + ' · Week ' + esc(a.week) + (a.day !== 'Any' ? ' ' + esc(a.day) : '') + ' — ' + esc(a.change)));
+        t.appendChild(el('span', null, esc(a.reason)));
+        row.appendChild(t);
+        adj.appendChild(row);
+      });
+      adj.appendChild(el('p', 'coach-f', 'Suggestions only. The plan changes when you decide — ask Claude Code to apply one.'));
+      card.appendChild(adj);
+    } else if (c) {
+      card.appendChild(el('p', 'coach-f', 'No changes to the plan suggested.'));
+    }
+    box.appendChild(card);
+  }
+
   /* ================= dashboard: the week as seven days ================= */
   function renderDays() {
     var box = $('days');
@@ -592,7 +674,7 @@
     if (brand) brand.textContent = data.title;
 
     renderHero(); renderStats(); renderPaces(); renderPhases();
-    renderPulse(); renderDays(); renderWeeks(); renderShoes(); renderBar(); drawCharts();
+    renderPulse(); renderCoach(); renderDays(); renderWeeks(); renderShoes(); renderBar(); drawCharts();
 
     /* "How to read this" on a tile opens the matching explainer under a chart.
        Not an anchor link: the hash is the router's. */

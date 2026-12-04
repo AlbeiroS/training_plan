@@ -46,6 +46,9 @@ plans/road-to-boston-2027.strava.js  what was run (window.PLAN_ACTUALS) — GENE
 scripts/strava-sync.mjs      Strava → snapshot + Sheet; run by the workflow
 scripts/strava/build.mjs     pure part: match runs to sessions, compute indicators
 scripts/strava/api.mjs       the only file that knows Strava's field names
+scripts/strava/score.mjs     the 0–100 block score (code, not Claude)
+scripts/coach/coach.mjs      the coach: context → Claude → the read + suggested changes
+package.json                 one dependency, @anthropic-ai/sdk, for the coach only
 scripts/strava-auth.mjs      one-time OAuth; stores the GitHub secrets
 .github/workflows/strava-sync.yml  the sync job: dispatched by the Sheet, cron as backup
 ```
@@ -171,6 +174,37 @@ purpose), shoe mileage. Alerts: caps, long runs >125% of plan, +10% week jumps, 
 
 The repo is public, so everything in the snapshot (paces, HR) is public. The Sheet was
 already readable with the token in `sync-config.js`. No GPS or polylines are stored.
+
+## The coach (Claude's read after each run)
+
+At the end of every sync, `coachStep()` in `strava-sync.mjs` asks Claude
+(`claude-opus-5-5`, structured JSON output) for a read and writes it to the snapshot
+as `coach`; `renderCoach()` draws the card under the status tiles. Two parts:
+
+- **Last run** — a 1–10 score, a headline and 2–3 sentences.
+- **The block** — the **0–100 score is computed in `score.mjs`, never by Claude**, over
+  the last four weeks: consistency 30 · volume 20 · long run 15 · quality 15 ·
+  intensity 10 · load 10 (parts with no data are dropped and the rest renormalised).
+  Claude only adds the trend word, a headline and a summary. The card's "How the N is
+  built" shows the parts.
+- **Suggested changes** — at most three, only for the current and next two weeks, with
+  urgency now / this week / consider. They are **suggestions only**: nothing rewrites
+  the plan file automatically. The athlete asks Claude Code to apply one, and then the
+  usual rules hold (caps, `total` = sum of `mi`, bump `?v=`).
+
+How he feels outranks the numbers — a sore foot beats a perfect load ratio. His feel
+comes from the Strava **private note**, the description, Perceived Exertion, and the
+Sheet `notes` column (last 14 days). Notes on runs from the last 3 days (`FEEL_DAYS`)
+are re-read each sync, so a note added after the run still counts. **Raw notes go only
+to the API, never into the public snapshot** (`_feel` is stripped before writing).
+Claude's own text *is* public, so the prompt keeps health mentions brief.
+
+Claude is called only when something changed: `coach.key` is a hash of the latest run
+plus the notes, and an unchanged key reuses the previous read. About $0.10 a call.
+`ANTHROPIC_API_KEY` is a repo secret the athlete created; without it the coach is
+skipped and the sync is unchanged. Any API failure, refusal or truncation keeps the
+previous read — the coach never fails the sync. Local flags: `--coach-dry` prints the
+context and key without calling, `--no-coach` skips it.
 
 ## The Sheet
 

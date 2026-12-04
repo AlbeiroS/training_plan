@@ -33,6 +33,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
+
+      # Only the coach needs a package (@anthropic-ai/sdk); the sync itself has none.
+      - run: npm ci --no-audit --no-fund
 
       - name: Sync from Strava
         env:
@@ -40,6 +44,9 @@ jobs:
           STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
           STRAVA_REFRESH_TOKEN: ${{ secrets.STRAVA_REFRESH_TOKEN }}
           NEW_REFRESH_TOKEN_FILE: ${{ runner.temp }}/new_refresh_token
+          # The coach's read after each new run. Without this secret the coach is
+          # skipped and the sync runs exactly as before.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: node scripts/strava-sync.mjs
 
       # Strava sometimes rotates the refresh token and retires the old one. Store
