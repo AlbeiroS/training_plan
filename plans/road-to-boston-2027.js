@@ -90,7 +90,7 @@ window.PLAN_DATA = {
         { "day": "Tue", "type": "interval", "mi": 8,  "det": "1.5 mi w/u + 7 × 800m (400m jog) + 1.5 mi c/d", "feel": "Seventh rep. Hold the pace, do not drift." },
         { "day": "Wed", "type": "z2",       "mi": 9,  "det": "Easy continuous",                   "feel": "Long for a midweek easy run. Keep it honest Z2." },
         { "day": "Thu", "type": "tempo",    "mi": 7,  "det": "2 mi easy + 3 mi @ tempo + 2 mi easy", "feel": "Three miles at tempo — your Thursday ceiling for this cycle." },
-        { "day": "Sat", "type": "long",     "mi": 15, "det": "Easy long run + gel at 45 and 90 min", "feel": "Fuelling rehearsal starts here. Same gels you will use in Houston." }
+        { "day": "Sun", "type": "long",     "mi": 15, "det": "Easy long run + gel at 45 and 90 min", "feel": "Moved to Sunday: Thursday's tempo ran Friday, so Saturday rests. Fuelling rehearsal starts here — same gels you will use in Houston." }
       ] },
     { "n": 7, "phase": "base", "title": "First taste of pace", "dates": "Dec 7 – 13", "total": 47, "note": "Marathon pace enters the plan — three miles at the end of an 18-mile long run. This is the single most informative session so far.",
       "s": [
