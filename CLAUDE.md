@@ -40,13 +40,14 @@ assets/plan.js               shared renderer (read-only)
 assets/charts.js             inline-SVG charts
 assets/sync-config.js        the Sheet's /exec URL + token (read by the sync script)
 apps-script/Code.gs          the Sheet-side endpoint, pasted into Apps Script
+apps-script/Trigger.gs       Sheet time triggers that press "Run workflow" 3×/day
 plans/road-to-boston-2027.js plan data (sets window.PLAN_DATA) — authored
 plans/road-to-boston-2027.strava.js  what was run (window.PLAN_ACTUALS) — GENERATED, never edit
 scripts/strava-sync.mjs      Strava → snapshot + Sheet; run by the workflow
 scripts/strava/build.mjs     pure part: match runs to sessions, compute indicators
 scripts/strava/api.mjs       the only file that knows Strava's field names
 scripts/strava-auth.mjs      one-time OAuth; stores the GitHub secrets
-.github/workflows/strava-sync.yml  9 am / 2 pm / 8 pm Houston + manual button
+.github/workflows/strava-sync.yml  the sync job: dispatched by the Sheet, cron as backup
 ```
 
 Script order in the page matters: plan data → strava snapshot → charts → plan.
@@ -123,9 +124,15 @@ The dashboard is: hero → status tiles (this week, load, marathon estimate, lon
 ## Strava sync (the page is read-only)
 
 The page no longer takes input. **Strava is the source of truth for what was run.**
-`.github/workflows/strava-sync.yml` runs `scripts/strava-sync.mjs` at 9 am, 2 pm and
-8 pm Houston time (cron lists both CST and CDT hours; a gate step drops the rest) and
-on the manual "Run workflow" button. It:
+`.github/workflows/strava-sync.yml` runs `scripts/strava-sync.mjs`. **What starts it:**
+time triggers in the Sheet's Apps Script (`apps-script/Trigger.gs`) call the
+`workflow_dispatch` API at 9 am, 2 pm and 8 pm Houston time (`inTimezone`, so DST is
+handled), with a fine-grained PAT (Actions: read/write on this repo only) in the
+script property `GITHUB_DISPATCH_TOKEN`. Like Code.gs, the live copy is pasted in the
+Sheet's editor; editing the repo file changes nothing live. The workflow's own cron is
+only a backup with **no hour gate**: GitHub starts scheduled runs 8–12 h late in this
+account (sometimes over a day; prestamos-app moved its timed jobs to Vercel cron for
+the same reason), and a dispatched run starts in seconds. Extra runs are harmless. It:
 
 1. refreshes a Strava access token from the `STRAVA_REFRESH_TOKEN` secret. Strava can
    rotate the refresh token and retire the old one; the workflow writes the new one

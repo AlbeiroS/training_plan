@@ -1,17 +1,20 @@
 name: Strava sync
 
-# 9 am, 2 pm and 8 pm Houston time. GitHub cron is UTC and has no DST, so both
-# offsets are listed (CST = UTC-6, CDT = UTC-5); the gate step below lets only
-# the runs that land on a target hour through. GitHub can start a scheduled run
-# late, so the hour after each target also counts.
-# Minute 17, not 0: GitHub drops scheduled runs under load, and the top of the
-# hour is when everyone's cron fires (the first 9 am slot, Dec 2, never ran).
-# If the schedule never fires at all (no "schedule" runs, not even skipped
-# ones), GitHub has lost track of it: push any edit to this file to re-register.
+# WHO STARTS IT (since 2026-12-04): a time trigger in the Google Sheet's Apps
+# Script (apps-script/Trigger.gs) presses the "Run workflow" button through the
+# API at 9 am, 2 pm and 8 pm Houston time. A dispatched run starts within
+# seconds.
+#
+# The cron below is only a BACKUP. GitHub starts scheduled runs "when it can":
+# in this account they arrive 8–12 hours late, sometimes more than a day (seen on
+# prestamos-app since Nov 24, and here since Dec 1). So there is no hour gate:
+# a late run still syncs. Extra runs are harmless — a cached run costs 2 Strava
+# calls and commits nothing when nothing changed. Minute 17, not 0: the top of
+# the hour is when GitHub is busiest and drops the most.
 on:
   schedule:
-    - cron: '17 1,2,14,15,19,20 * * *'
-  workflow_dispatch:        # the "Run workflow" button, also in the GitHub phone app
+    - cron: '17 2,15,20 * * *'
+  workflow_dispatch:        # the button — pressed by the Sheet, or by hand (also in the GitHub phone app)
 
 permissions:
   contents: write
@@ -25,26 +28,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Only at 9 am, 2 pm, 8 pm Houston time
-        id: gate
-        run: |
-          h=$(TZ=America/Chicago date +%H)
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || echo " 09 10 14 15 20 21 " | grep -q " $h "; then
-            echo "go=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Houston hour $h is not a sync slot — skipping"
-          fi
-
       - uses: actions/checkout@v4
-        if: steps.gate.outputs.go == 'true'
 
       - uses: actions/setup-node@v4
-        if: steps.gate.outputs.go == 'true'
         with:
           node-version: 20
 
       - name: Sync from Strava
-        if: steps.gate.outputs.go == 'true'
         env:
           STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
           STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
@@ -56,7 +46,6 @@ jobs:
       # the new one or the next run fails. GITHUB_TOKEN cannot write secrets, so
       # this uses a fine-grained PAT limited to this repo's secrets.
       - name: Save a rotated Strava token
-        if: steps.gate.outputs.go == 'true'
         env:
           GH_TOKEN: ${{ secrets.SECRETS_PAT }}
         run: |
@@ -65,10 +54,10 @@ jobs:
           rm -f "$RUNNER_TEMP/new_refresh_token"
 
       - name: Commit if anything changed
-        if: steps.gate.outputs.go == 'true'
         run: |
           git add plans/*.strava.js road-to-boston-2027.html
           if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
           git -c user.name="strava-sync" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "Strava sync $(TZ=America/Chicago date '+%Y-%m-%d %H:%M')"
+          git pull --rebase -q
           git push
