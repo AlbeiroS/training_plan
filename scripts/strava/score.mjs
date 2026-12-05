@@ -17,7 +17,7 @@ export const WEIGHTS = {
   volume: 20,        // weekly miles against the plan (over is penalised, not rewarded)
   longrun: 15,       // long runs near the plan and under the 21 mi cap
   quality: 15,       // interval reps inside the plan's interval pace
-  intensity: 10,     // easy share of HR time (low weight: zones not lab-calibrated yet)
+  intensity: 10,     // easy share of HR time (low weight: zones are race-derived, not lab-confirmed)
   load: 10           // acute:chronic load inside the safe band
 };
 

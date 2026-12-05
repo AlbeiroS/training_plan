@@ -24,7 +24,7 @@ const ATHLETE = [
   'Marathon PR 3:14:42. Eight-time Houston Marathon starter; qualified for Boston 2027.',
   'Runs five days a week: Mon Z1 recovery, Tue intervals, Wed Z2 easy, Thu tempo inside an easy run, Sat long run. Fri and Sun are rest days.',
   'Hard caps, not targets: 55 mi per week, 21 mi for the longest run.',
-  'His heart rate runs high for the effort — long-standing and known, not a concern in itself. The HR zones are Strava defaults, not lab-calibrated (a VO2max test is planned), so zone-based numbers (80/20 share, easy days "over Z2") overstate intensity. Weigh pace and how he felt more than zone labels.',
+  'His heart rate runs high for the effort — long-standing and known, not a concern in itself. Since Dec 5 2026 his HR zones are set from a lactate-threshold HR of about 176, estimated from his races (10K avg 177, half avg 167), on the Friel scale: Z1 under 150, Z2 150–157, Z3 158–165, Z4 166–174, Z5 175+. Strava\'s defaults (Z2 131–144) were 10–13 bpm too low. Fresh, his easy Z2 pace is about 9:00–9:35/mi (HR ~150–157), which matches how easy feels to him; long runs at HR 158–162 have held under 3% decoupling. Fatigue shows as a higher HR at the same pace, so on easy days the HR cap (157) matters more than the pace. The zones are not lab-confirmed yet (a VO2max test is planned).',
   'The plan is his own design, derived from a 24-week framework (base, stride, cadence, taper). Respect it: suggest the smallest change that fixes a real problem.'
 ].join('\n');
 

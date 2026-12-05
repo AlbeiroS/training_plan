@@ -172,6 +172,16 @@ from the best **race-flagged** effort in 12 weeks — training efforts are exclu
 purpose), shoe mileage. Alerts: caps, long runs >125% of plan, +10% week jumps, load
 >1.3/1.5, easy days over Z2 HR, shoes past 400/500 mi.
 
+**HR zones come from Strava** (`/athlete/zones`, every run). When they change, the sync
+re-splits every cached run on the new zones (stream only, ≤40 per run, the rest on the
+next run). Since Dec 5 2026 they are custom, set by the athlete: Friel zones from a
+lactate-threshold HR of ~176 estimated from his races (10K avg 177, half avg 167) —
+Z1 <150 · Z2 150–157 · Z3 158–165 · Z4 166–174 · Z5 175+. Strava's defaults (Z2
+131–144) sat 10–13 bpm low: his per-mile data puts 9:00/mi at HR ~157, and long runs
+at 158–162 held under 3% decoupling, so easy is ~9:00–9:35 fresh. Not lab-confirmed;
+replace them after the VO2max test. The coach's `ATHLETE` text states these zones —
+update it too if they change.
+
 The repo is public, so everything in the snapshot (paces, HR) is public. The Sheet was
 already readable with the token in `sync-config.js`. No GPS or polylines are stored.
 
