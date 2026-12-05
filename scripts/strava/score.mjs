@@ -37,10 +37,12 @@ export function blockScore(plan, metrics, logged, today) {
   for (let w = first; w <= now && w < plan.weeks.length; w++) {
     plan.weeks[w].s.forEach((s, i) => {
       if (s.type === 'rest') return;
-      if (w === now && DAYS.indexOf(s.day) >= dayIdx) return;     // today and later: not due yet
-      due++;
       const L = logged[plan.weeks[w].n + '-' + i];
-      if (L && L.mi > 0) done++;
+      const ran = L && L.mi > 0;
+      // today and later are not due yet — unless already run (today's long run, or early)
+      if (w === now && DAYS.indexOf(s.day) >= dayIdx && !ran) return;
+      due++;
+      if (ran) done++;
     });
   }
   if (due) add('consistency', 'Sessions run', done / due, done + ' of ' + due + ' planned sessions');

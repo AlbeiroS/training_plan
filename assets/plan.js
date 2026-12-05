@@ -267,7 +267,9 @@
     var done = weekActual(w.n), frac = w.total ? done / w.total : 0;
     var dayIdx = now.started ? Math.floor((todayMid() - parseDate(PLAN.start, 0)) / 86400000) % 7 : 0;
     var expect = 0;
-    w.s.forEach(function (s) { if (DAYS.indexOf(s.day) < dayIdx) expect += s.mi; });
+    // Due so far: every session on a day before today, plus any already run (today's
+    // long run, or a session run early) — otherwise a done session reads as not due.
+    w.s.forEach(function (s, i) { if (DAYS.indexOf(s.day) < dayIdx || logged[w.n + '-' + i]) expect += s.mi; });
     var lvl = done >= expect - 1 ? 'good' : done >= expect * 0.7 ? 'warn' : 'bad';
     grid.appendChild(tile('This week', fmtMi(done) + '<small> / ' + fmtMi(w.total) + ' mi</small>',
       'Week ' + w.n + ' · ' + esc(w.title) + ' · plan to date ' + fmtMi(expect) + ' mi',
