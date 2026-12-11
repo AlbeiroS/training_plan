@@ -124,6 +124,12 @@ The dashboard is: hero → status tiles (this week, load, marathon estimate, lon
 "This week" is computed from `start`; before the block begins it shows week 1 as
 "up next".
 
+Each session row in `#weeks` shows the paces it asks for under its `det`
+(`paceGuide()` in `plan.js`): "easy / rolling / w/u / c/d" → the `z2` pace, "@ tempo" →
+`tempo`, "MP" → `mp`, interval reps → `interval`, Z1 → `z1`, read from the plan's
+`paces` table, plus the HR cap from the Strava zones in the snapshot. So `det` and
+`feel` never need to repeat pace numbers — change the table and every row follows.
+
 ## Strava sync (the page is read-only)
 
 The page no longer takes input. **Strava is the source of truth for what was run.**

@@ -98,7 +98,7 @@ window.PLAN_DATA = {
         { "day": "Tue", "type": "interval", "mi": 8,  "det": "1.5 mi w/u + 7 × 800m (400m jog) + 1.5 mi c/d", "feel": "Same as last week." },
         { "day": "Wed", "type": "z2",       "mi": 9,  "det": "Easy continuous",                   "feel": "Z2." },
         { "day": "Thu", "type": "tempo",    "mi": 7,  "det": "2 mi easy + 3 mi @ tempo + 2 mi easy", "feel": "Steady." },
-        { "day": "Sat", "type": "long",     "mi": 18, "det": "15 mi easy + 3 mi @ MP",            "feel": "Eight-minute miles on 15-mile legs. If that feels impossible, 3:30 is the wrong number — tell me." }
+        { "day": "Sat", "type": "long",     "mi": 18, "det": "15 mi easy + 3 mi @ MP",            "feel": "Keep the 15 truly easy so the legs arrive fresh, then 3 miles at 8:00. If those feel like a fight, 3:30 may be the wrong number — say so in your Strava note; the coach reads it." }
       ] },
     { "n": 8, "phase": "base", "title": "Down week", "dates": "Dec 14 – 20", "total": 32, "note": "Last easy week before the Houston-specific block. Bank the recovery — the next three weeks are the hardest of the first half.",
       "s": [

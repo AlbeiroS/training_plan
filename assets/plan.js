@@ -503,6 +503,27 @@
     box.appendChild(el('p', 'shoe-note', 'The tick marks 500 mi, where most trainers are worn out.'));
   }
 
+  /* ---------- the paces a session asks for ----------
+     Read off the session text and the plan's Paces table, so "15 mi easy + 3 mi @ MP"
+     shows the numbers, and they follow the table if the paces change. The easy HR cap
+     comes from the athlete's Strava zones (top of Z2) when the snapshot has them. */
+  function paceGuide(s) {
+    if (s.type === 'race' || s.type === 'rest' || !(s.mi > 0)) return '';
+    var P = {};
+    (PLAN.paces || []).forEach(function (p) { P[p.key] = p.pace.replace(/\s*–\s*/, '–'); });
+    var z = ACT && ACT.hrZones, cap = z && z[1] && z[1][1] > 0 ? z[1][1] - 1 : null;
+    var low = z && z[0] && z[0][1] > 0 ? z[0][1] : null;
+    var d = s.det || '', out = [];
+    if (s.type === 'z1') return P.z1 ? 'Recovery ' + P.z1 + (low ? ' · HR ≤' + low : '') : '';
+    if (s.type === 'z2' || /\beasy\b|\brolling\b|w\/u|c\/d/i.test(d)) {
+      if (P.z2) out.push('Easy ' + P.z2 + (cap ? ' · HR ≤' + cap : ''));
+    }
+    if (/@ ?tempo\b/i.test(d) && P.tempo) out.push('Tempo ' + P.tempo);
+    if (/\bMP\b/.test(d) && P.mp) out.push('MP ' + P.mp);
+    if (s.type === 'interval' && !/@ ?MP/.test(d) && P.interval) out.push('Reps ' + P.interval);
+    return out.join('  ·  ');
+  }
+
   /* ---------- one session row (week list) ---------- */
   function sessionRow(w, s, i) {
     var id = w.n + '-' + i, L = logged[id], st = statusOf(w, s, i);
@@ -514,6 +535,8 @@
     tag.style.background = 'var(--' + s.type + ')';
     sb.appendChild(tag);
     sb.appendChild(el('div', 'sdet', esc(s.det)));
+    var guide = paceGuide(s);
+    if (guide) sb.appendChild(el('div', 'space', esc(guide)));
     if (s.feel) sb.appendChild(el('div', 'sfeel', esc(s.feel)));
     if (L) {
       var bits = [fmtMi(L.mi) + ' mi'];
