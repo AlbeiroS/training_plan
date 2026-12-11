@@ -52,10 +52,23 @@ export function classify(a, paces, longPlanned) {
   const laps = a.laps || [];
   const reps = laps.filter(([m, s]) => m >= 300 && m <= 1700 && s > 0 && (s / m) * M_PER_MI <= intSlow);
   if (reps.length >= 3) return 'interval';
-  const fast = laps.filter(([m, s]) => m >= 1000 && s > 0 && (s / m) * M_PER_MI <= tmpSlow)
-                   .reduce((t, [m]) => t + m, 0);
+  const fast = tempoLaps(a, paces).reduce((t, [m]) => t + m, 0);
   if (fast >= 3000) return 'tempo';
   return 'easy';
+}
+
+/* Tempo laps: miles at tempo pace — or, for a tempo run slower than planned, miles
+   clearly faster than the rest of the run (45+ s/mi under its median lap) and no
+   slower than marathon pace + 10 s. Dec 10's 2 easy + 3 × 8:08 + 2 easy is a tempo
+   session run at MP; an easy run with a slightly quicker finish is not. */
+export function tempoLaps(a, paces) {
+  const tmpSlow = (paces.tempo || [460, 460])[1] + 15;        // 7:40 → 7:55/mi
+  const mpSlow = (paces.mp || [485, 485])[1] + 10;            // 8:05 → 8:15/mi
+  const laps = (a.laps || []).filter(([m, s]) => m >= 1000 && s > 0);
+  const pace = ([m, s]) => (s / m) * M_PER_MI;
+  const sorted = laps.map(pace).sort((x, y) => x - y);
+  const median = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
+  return laps.filter((l) => pace(l) <= tmpSlow || (pace(l) <= mpSlow && pace(l) <= median - 45));
 }
 
 /* How well a run of `kind` stands in for a planned session of `type`.
@@ -87,6 +100,11 @@ function noteFor(a, kind, session, paces) {
     const m = Math.round(reps.reduce((t, r) => t + r.m, 0) / reps.length / 100) * 100;
     bits.push(reps.length + '×' + m + 'm ' + clock(Math.min(...ss)) + '–' + clock(Math.max(...ss)));
   }
+  if (kind === 'tempo') {
+    const tl = tempoLaps(a, paces), ps = tl.map(([m, s]) => (s / m) * M_PER_MI);
+    const mi = tl.reduce((t, [m]) => t + m, 0) / M_PER_MI;
+    if (tl.length) bits.push(r1(mi) + ' mi tempo ' + clock(Math.min(...ps)) + (tl.length > 1 ? '–' + clock(Math.max(...ps)) : ''));
+  }
   if (a.hr) bits.push('HR ' + Math.round(a.hr));
   if (a.drift != null && a.moving >= 3600) bits.push('drift ' + r1(a.drift) + '%');
   return bits.join(' · ');
@@ -114,7 +132,10 @@ export function match(plan, acts) {
 
     const pairs = [];
     runs.forEach((r, ri) => sess.forEach((x, si) => {
-      const c = (COMPAT[r.kind] || {})[x.s.type] || 0;
+      let c = (COMPAT[r.kind] || {})[x.s.type] || 0;
+      // an easy run stands in for a long run only if it covered half of it:
+      // a 7 mi jog is not Saturday's 18 (it was matched there on Dec 10)
+      if (r.kind === 'easy' && x.s.type === 'long' && r.a.mi < 0.5 * x.s.mi) c = 0;
       if (c > 0) pairs.push({ ri, si, score: c * 10 - Math.abs(r.dow - x.dow) * 3, c });
     }));
     pairs.sort((p, q) => q.score - p.score || p.ri - q.ri);
