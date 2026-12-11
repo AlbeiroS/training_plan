@@ -147,7 +147,10 @@ the same reason), and a dispatched run starts in seconds. Extra runs are harmles
 3. matches runs to sessions by what the run *was* (laps, distance, Race flag), not by
    the day — a Tuesday workout run on Wednesday still ticks Tuesday. An easy jog never
    ticks an interval or tempo session; it becomes an "extra". Week totals count every
-   run, extras included.
+   run, extras included. A tempo mile is one at tempo pace, or — for a tempo run slower
+   than planned — no slower than MP + 10 s and 45+ s/mi under the run's median mile
+   (`tempoLaps()`); 3 km of those makes a tempo. An easy run swaps in for a long run
+   only if it covered half of it.
 4. upserts the Sheet (same POST the page used to make — keys, columns and the
    plain-text column rule below are unchanged). A note typed by hand is kept.
 5. writes `plans/<plan>.strava.js` and bumps **only that link's** `?v=` in the page, then
