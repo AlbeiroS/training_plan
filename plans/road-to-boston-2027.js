@@ -108,26 +108,26 @@ window.PLAN_DATA = {
         { "day": "Thu", "type": "z2",       "mi": 5.5,"det": "Easy + 4 × 100m strides — no tempo", "feel": "Quality off, legs awake." },
         { "day": "Sat", "type": "long",     "mi": 10, "det": "Easy long run",                     "feel": "Deliberately short. Do not add miles because you feel good." }
       ] },
-    { "n": 9, "phase": "houston", "title": "Marathon pace", "dates": "Dec 21 – 27", "total": 50, "note": "The Houston block. Reps lengthen to 1000m and the long run carries four miles at race pace. Christmas is Friday — already a rest day.",
+    { "n": 9, "phase": "houston", "title": "Marathon pace", "dates": "Dec 21 – 27", "total": 48.5, "note": "The Houston block. Reps lengthen to 1000m and the long run carries four miles at race pace. Christmas is Friday — already a rest day.",
       "s": [
         { "day": "Mon", "type": "z1",       "mi": 5,  "det": "Recovery",                          "feel": "Z1." },
-        { "day": "Tue", "type": "interval", "mi": 8.5,"det": "1.5 mi w/u + 5 × 1000m (400m jog) + 1.5 mi c/d", "feel": "4:23–4:28 per rep. Longer reps, same effort." },
+        { "day": "Tue", "type": "interval", "mi": 7,  "det": "1.5 mi w/u + 5 × 1000m (400m jog) + 1.5 mi c/d", "feel": "4:23–4:28 per rep. Longer reps, same effort." },
         { "day": "Wed", "type": "z2",       "mi": 10, "det": "Easy continuous",                   "feel": "Ten easy. Z2 or it will cost you Saturday." },
         { "day": "Thu", "type": "tempo",    "mi": 7.5,"det": "2 mi easy + 3 mi @ tempo + 2.5 mi easy", "feel": "Controlled." },
         { "day": "Sat", "type": "long",     "mi": 19, "det": "15 mi easy + 4 mi @ MP — Boxing Day", "feel": "Full race kit, race breakfast, race start time. Treat it as a rehearsal." }
       ] },
-    { "n": 10, "phase": "houston", "title": "Peak", "dates": "Dec 28 – Jan 3", "total": 52, "note": "The biggest week before Houston: 52 miles, a 20-mile long run with six at race pace. New Year's Day is Friday — rest day again. The calendar is on your side.",
+    { "n": 10, "phase": "houston", "title": "Peak", "dates": "Dec 28 – Jan 3", "total": 50.5, "note": "The biggest week before Houston: 50.5 miles, a 20-mile long run with six at race pace. New Year's Day is Friday — rest day again. The calendar is on your side.",
       "s": [
         { "day": "Mon", "type": "z1",       "mi": 5,  "det": "Recovery",                          "feel": "Protect Saturday." },
-        { "day": "Tue", "type": "interval", "mi": 8,  "det": "1.5 mi w/u + 4 × 1200m (400m jog) + 1.5 mi c/d", "feel": "5:15–5:22 per rep. Hold rep four." },
+        { "day": "Tue", "type": "interval", "mi": 6.5,"det": "1.5 mi w/u + 4 × 1200m (400m jog) + 1.5 mi c/d", "feel": "5:15–5:22 per rep. Hold rep four." },
         { "day": "Wed", "type": "z2",       "mi": 10, "det": "Easy continuous",                   "feel": "Z2." },
         { "day": "Thu", "type": "tempo",    "mi": 9,  "det": "2.5 mi easy + 3 mi @ tempo + 3.5 mi easy", "feel": "Longest Thursday of the block." },
         { "day": "Sat", "type": "long",     "mi": 20, "det": "14 mi easy + 6 mi @ MP",            "feel": "The key session of the Houston build. Six miles at 8:00 off 14 easy tells you your race." }
       ] },
-    { "n": 11, "phase": "houston", "title": "Pulling back", "dates": "Jan 4 – 10", "total": 38, "note": "Taper begins. Volume drops a third, intensity stays. You will feel restless and full of energy — that is the taper working, not a signal to add miles.",
+    { "n": 11, "phase": "houston", "title": "Pulling back", "dates": "Jan 4 – 10", "total": 36.5, "note": "Taper begins. Volume drops a third, intensity stays. You will feel restless and full of energy — that is the taper working, not a signal to add miles.",
       "s": [
         { "day": "Mon", "type": "z1",       "mi": 4,  "det": "Recovery",                          "feel": "Easy." },
-        { "day": "Tue", "type": "interval", "mi": 7,  "det": "1.5 mi w/u + 4 × 800m @ MP (400m jog) + 1.5 mi c/d", "feel": "At race pace, not 10K pace. Rehearsing rhythm." },
+        { "day": "Tue", "type": "interval", "mi": 5.5,"det": "1.5 mi w/u + 4 × 800m @ MP (400m jog) + 1.5 mi c/d", "feel": "At race pace, not 10K pace. Rehearsing rhythm." },
         { "day": "Wed", "type": "z2",       "mi": 7,  "det": "Easy continuous",                   "feel": "Easy." },
         { "day": "Thu", "type": "tempo",    "mi": 6,  "det": "2 mi easy + 2 mi @ tempo + 2 mi easy", "feel": "Short and sharp." },
         { "day": "Sat", "type": "long",     "mi": 14, "det": "11 mi easy + 3 mi @ MP",            "feel": "Last meaningful long run. Finish wanting more." }
@@ -158,26 +158,26 @@ window.PLAN_DATA = {
         { "day": "Thu", "type": "z2",       "mi": 4,  "det": "Easy continuous",                   "feel": "Easy." },
         { "day": "Sat", "type": "long",     "mi": 8,  "det": "Easy long run",                     "feel": "Should feel genuinely good. If it does not, take another easy week." }
       ] },
-    { "n": 15, "phase": "stride", "title": "Stride phase", "dates": "Feb 1 – 7", "total": 38, "note": "Your framework's stride phase, now sitting on top of marathon fitness instead of base fitness. Intervals return and the reps will feel easier than they did in December — that is the Houston block paying out.",
+    { "n": 15, "phase": "stride", "title": "Stride phase", "dates": "Feb 1 – 7", "total": 37.5, "note": "Your framework's stride phase, now sitting on top of marathon fitness instead of base fitness. Intervals return and the reps will feel easier than they did in December — that is the Houston block paying out.",
       "s": [
         { "day": "Mon", "type": "z1",       "mi": 4,  "det": "Recovery",                          "feel": "Easy." },
-        { "day": "Tue", "type": "interval", "mi": 7.5,"det": "1.5 mi w/u + 6 × 800m (400m jog) + 1.5 mi c/d", "feel": "Back to the staple. Expect 3:28–3:32 for the same effort." },
+        { "day": "Tue", "type": "interval", "mi": 7,  "det": "1.5 mi w/u + 6 × 800m (400m jog) + 1.5 mi c/d", "feel": "Back to the staple. Expect 3:28–3:32 for the same effort." },
         { "day": "Wed", "type": "z2",       "mi": 8,  "det": "Easy continuous",                   "feel": "Z2." },
         { "day": "Thu", "type": "tempo",    "mi": 6.5,"det": "2 mi easy + 2.5 mi @ tempo + 2 mi easy", "feel": "Rebuilding." },
         { "day": "Sat", "type": "long",     "mi": 12, "det": "Easy long run + 4 × 100m strides to finish", "feel": "All easy. The quality is on Tuesday now." }
       ] },
-    { "n": 16, "phase": "stride", "title": "Lengthening", "dates": "Feb 8 – 14", "total": 43, "note": "Reps go to 1000m. Mileage back into the forties.",
+    { "n": 16, "phase": "stride", "title": "Lengthening", "dates": "Feb 8 – 14", "total": 42, "note": "Reps go to 1000m. Mileage back into the forties.",
       "s": [
         { "day": "Mon", "type": "z1",       "mi": 5,  "det": "Recovery",                          "feel": "Easy." },
-        { "day": "Tue", "type": "interval", "mi": 8,  "det": "1.5 mi w/u + 5 × 1000m (400m jog) + 1.5 mi c/d", "feel": "4:20–4:25 — slightly quicker than December, same effort." },
+        { "day": "Tue", "type": "interval", "mi": 7,  "det": "1.5 mi w/u + 5 × 1000m (400m jog) + 1.5 mi c/d", "feel": "4:20–4:25 — slightly quicker than December, same effort." },
         { "day": "Wed", "type": "z2",       "mi": 9,  "det": "Easy continuous",                   "feel": "Z2." },
         { "day": "Thu", "type": "tempo",    "mi": 7,  "det": "2 mi easy + 3 mi @ tempo + 2 mi easy", "feel": "Steady." },
         { "day": "Sat", "type": "long",     "mi": 14, "det": "Easy long run",                     "feel": "Easy. Start scouting a rolling route for March." }
       ] },
-    { "n": 17, "phase": "stride", "title": "Stride peak", "dates": "Feb 15 – 21", "total": 47, "note": "Longest reps of the phase. This is the sharpest you will be all year in pure speed terms — from here the work turns marathon-specific again.",
+    { "n": 17, "phase": "stride", "title": "Stride peak", "dates": "Feb 15 – 21", "total": 45, "note": "Longest reps of the phase. This is the sharpest you will be all year in pure speed terms — from here the work turns marathon-specific again.",
       "s": [
         { "day": "Mon", "type": "z1",       "mi": 5,  "det": "Recovery",                          "feel": "Easy." },
-        { "day": "Tue", "type": "interval", "mi": 8.5,"det": "1.5 mi w/u + 4 × 1200m (400m jog) + 1.5 mi c/d", "feel": "5:10–5:18. Rep four is the one that counts." },
+        { "day": "Tue", "type": "interval", "mi": 6.5,"det": "1.5 mi w/u + 4 × 1200m (400m jog) + 1.5 mi c/d", "feel": "5:10–5:18. Rep four is the one that counts." },
         { "day": "Wed", "type": "z2",       "mi": 9,  "det": "Easy continuous",                   "feel": "Z2." },
         { "day": "Thu", "type": "tempo",    "mi": 7.5,"det": "2 mi easy + 3 mi @ tempo + 2.5 mi easy", "feel": "Controlled." },
         { "day": "Sat", "type": "long",     "mi": 17, "det": "Easy long run on rolling terrain",  "feel": "Introduce hills as terrain, not as a workout. Just stop avoiding them." }
@@ -198,42 +198,42 @@ window.PLAN_DATA = {
         { "day": "Thu", "type": "tempo",    "mi": 7,  "det": "2 mi easy + 3 mi @ tempo on a hill loop + 2 mi easy", "feel": "Tempo effort on rolling ground. Pace will drop; effort should not." },
         { "day": "Sat", "type": "long",     "mi": 18, "det": "14 mi rolling + 4 mi @ MP on the hilliest section you can find", "feel": "Race pace uphill. This is the Newton rehearsal." }
       ] },
-    { "n": 20, "phase": "cadence", "title": "Downhill damage", "dates": "Mar 8 – 14", "total": 51, "note": "Boston's first 16 miles drop 300 feet. Runners who have never trained downhill arrive at Newton with quads that no longer work. Two miles of controlled descent this week, and again next.",
+    { "n": 20, "phase": "cadence", "title": "Downhill damage", "dates": "Mar 8 – 14", "total": 50, "note": "Boston's first 16 miles drop 300 feet. Runners who have never trained downhill arrive at Newton with quads that no longer work. Two miles of controlled descent this week, and again next.",
       "s": [
         { "day": "Mon", "type": "z1",       "mi": 5,  "det": "Recovery",                          "feel": "Easy." },
-        { "day": "Tue", "type": "interval", "mi": 8.5,"det": "1.5 mi w/u + 5 × 1200m (400m jog) + 1.5 mi c/d", "feel": "5:10–5:18. Cadence over stride length." },
+        { "day": "Tue", "type": "interval", "mi": 7.5,"det": "1.5 mi w/u + 5 × 1200m (400m jog) + 1.5 mi c/d", "feel": "5:10–5:18. Cadence over stride length." },
         { "day": "Wed", "type": "z2",       "mi": 10, "det": "Easy continuous",                   "feel": "Z2." },
         { "day": "Thu", "type": "tempo",    "mi": 7.5,"det": "2 mi easy + 3 mi @ tempo + 2.5 mi easy", "feel": "Flat is fine today." },
-        { "day": "Sat", "type": "long",     "mi": 20, "det": "13 mi easy incl. 2 mi controlled downhill + 5 mi @ MP",  "feel": "Quick feet on the descents, short stride, let gravity do it. Quads will be sore Sunday — that is the adaptation." }
+        { "day": "Sat", "type": "long",     "mi": 20, "det": "15 mi easy incl. 2 mi controlled downhill + 5 mi @ MP",  "feel": "Quick feet on the descents, short stride, let gravity do it. Quads will be sore Sunday — that is the adaptation." }
       ] },
-    { "n": 21, "phase": "cadence", "title": "Peak week", "dates": "Mar 15 – 21", "total": 55, "note": "The high point of the whole 25 weeks: 55 miles, 21-mile long run, six miles at race pace on rolling terrain. Both your ceilings, hit once, on purpose. Everything after this is subtraction.",
+    { "n": 21, "phase": "cadence", "title": "Peak week", "dates": "Mar 15 – 21", "total": 54, "note": "The high point of the whole 25 weeks: 54 miles, 21-mile long run, six miles at race pace on rolling terrain. The long-run ceiling, hit once, on purpose. Everything after this is subtraction.",
       "s": [
         { "day": "Mon", "type": "z1",       "mi": 6,  "det": "Recovery",                          "feel": "You will need every mile of this to be slow." },
-        { "day": "Tue", "type": "interval", "mi": 9,  "det": "1.5 mi w/u + 4 × 1600m (600m jog) + 1.5 mi c/d", "feel": "7:00–7:10 per rep. The hardest Tuesday of the plan." },
+        { "day": "Tue", "type": "interval", "mi": 8,  "det": "1.5 mi w/u + 4 × 1600m (600m jog) + 1.5 mi c/d", "feel": "7:00–7:10 per rep. The hardest Tuesday of the plan." },
         { "day": "Wed", "type": "z2",       "mi": 10, "det": "Easy continuous",                   "feel": "Strictly Z2. Saturday matters more." },
         { "day": "Thu", "type": "tempo",    "mi": 9,  "det": "3 mi easy + 3 mi @ tempo + 3 mi easy", "feel": "Longest Thursday of the plan." },
         { "day": "Sat", "type": "long",     "mi": 21, "det": "15 mi rolling incl. 2 mi downhill + 6 mi @ MP",     "feel": "Full dress rehearsal: kit, shoes, breakfast, gels, start time. Your longest run of the year." }
       ] },
-    { "n": 22, "phase": "cadence", "title": "Down week", "dates": "Mar 22 – 28", "total": 36, "note": "Hard cut after the peak. The adaptation from weeks 19 to 21 happens here, not during them.",
+    { "n": 22, "phase": "cadence", "title": "Down week", "dates": "Mar 22 – 28", "total": 35.5, "note": "Hard cut after the peak. The adaptation from weeks 19 to 21 happens here, not during them.",
       "s": [
         { "day": "Mon", "type": "z1",       "mi": 4,  "det": "Recovery",                          "feel": "Easy." },
-        { "day": "Tue", "type": "interval", "mi": 7,  "det": "1.5 mi w/u + 5 × 800m (400m jog) + 1.5 mi c/d", "feel": "Short, keep the snap." },
+        { "day": "Tue", "type": "interval", "mi": 6.5,"det": "1.5 mi w/u + 5 × 800m (400m jog) + 1.5 mi c/d", "feel": "Short, keep the snap." },
         { "day": "Wed", "type": "z2",       "mi": 7,  "det": "Easy continuous",                   "feel": "Easy." },
         { "day": "Thu", "type": "z2",       "mi": 5,  "det": "Easy + 4 × 100m strides — no tempo", "feel": "Rest it." },
         { "day": "Sat", "type": "long",     "mi": 13, "det": "Easy long run",                     "feel": "Comfortable. Resist adding." }
       ] },
-    { "n": 23, "phase": "taper", "title": "Taper · week 1", "dates": "Mar 29 – Apr 4", "total": 44, "note": "Three weeks of taper rather than your framework's four — Houston and its recovery already took one. Volume comes down, race pace stays in.",
+    { "n": 23, "phase": "taper", "title": "Taper · week 1", "dates": "Mar 29 – Apr 4", "total": 42, "note": "Three weeks of taper rather than your framework's four — Houston and its recovery already took one. Volume comes down, race pace stays in.",
       "s": [
         { "day": "Mon", "type": "z1",       "mi": 5,  "det": "Recovery",                          "feel": "Easy." },
-        { "day": "Tue", "type": "interval", "mi": 8,  "det": "1.5 mi w/u + 4 × 1000m @ MP–tempo (400m jog) + 1.5 mi c/d", "feel": "Rhythm, not effort." },
+        { "day": "Tue", "type": "interval", "mi": 6,  "det": "1.5 mi w/u + 4 × 1000m @ MP–tempo (400m jog) + 1.5 mi c/d", "feel": "Rhythm, not effort." },
         { "day": "Wed", "type": "z2",       "mi": 8,  "det": "Easy continuous",                   "feel": "Z2." },
         { "day": "Thu", "type": "tempo",    "mi": 7,  "det": "2 mi easy + 3 mi @ tempo + 2 mi easy", "feel": "Last real tempo." },
         { "day": "Sat", "type": "long",     "mi": 16, "det": "12 mi rolling + 4 mi @ MP",         "feel": "Final long run with pace in it. Should feel controlled, almost easy." }
       ] },
-    { "n": 24, "phase": "taper", "title": "Taper · week 2", "dates": "Apr 5 – 11", "total": 32, "note": "Volume down a third again. You will feel sluggish mid-week and sharp by Saturday. Both are normal and neither means anything.",
+    { "n": 24, "phase": "taper", "title": "Taper · week 2", "dates": "Apr 5 – 11", "total": 31, "note": "Volume down a third again. You will feel sluggish mid-week and sharp by Saturday. Both are normal and neither means anything.",
       "s": [
         { "day": "Mon", "type": "z1",       "mi": 4,  "det": "Recovery",                          "feel": "Easy." },
-        { "day": "Tue", "type": "interval", "mi": 6.5,"det": "1.5 mi w/u + 4 × 800m @ MP (400m jog) + 1.5 mi c/d", "feel": "At race pace. Memorising the rhythm." },
+        { "day": "Tue", "type": "interval", "mi": 5.5,"det": "1.5 mi w/u + 4 × 800m @ MP (400m jog) + 1.5 mi c/d", "feel": "At race pace. Memorising the rhythm." },
         { "day": "Wed", "type": "z2",       "mi": 6,  "det": "Easy continuous",                   "feel": "Easy." },
         { "day": "Thu", "type": "tempo",    "mi": 5.5,"det": "2 mi easy + 1.5 mi @ MP + 2 mi easy", "feel": "Short." },
         { "day": "Sat", "type": "long",     "mi": 10, "det": "8 mi easy + 2 mi @ MP",             "feel": "Last double-digit run. Finish fresh." }
