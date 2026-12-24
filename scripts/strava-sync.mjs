@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { build, clock, parseDay } from './strava/build.mjs';
 import { refreshToken, client, fromSummary, fromDetail, fromStreams, hrZonesOf, feelOf, RateLimited } from './strava/api.mjs';
 import { blockScore } from './strava/score.mjs';
-import { buildContext, coachKey, runCoach } from './coach/coach.mjs';
+import { buildContext, coachState, runCoach } from './coach/coach.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLAN_ID = 'road-to-boston-2027';
@@ -29,7 +29,7 @@ const OUT_FILE = path.join(ROOT, 'plans', PLAN_ID + '.strava.js');
 const PAGES = [path.join(ROOT, PLAN_ID + '.html')];
 const DETAIL_BUDGET = 40;          // new activities fetched per run (2 calls each; Strava allows 100 / 15 min)
 const LOOKBACK_DAYS = 35;          // before the plan start, so the 28-day load ratio has history
-const FEEL_DAYS = 3;               // re-read notes/effort on runs this recent: a note is often typed hours later
+const FEEL_DAYS = 28;              // the coach reads a whole block of notes; they are never cached (the snapshot is public), so re-read each sync
 
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
@@ -212,19 +212,20 @@ function writeSnapshot(snap) {
 }
 
 /* ---------- coach ---------- */
-/* Asks Claude only when the latest run or a recent note changed (the key is a hash,
-   so the public file says nothing about the notes). --coach-dry prints what would
-   be sent; --no-coach skips the call. */
+/* Asks Claude only when there is a new run, a new note or a review due (coachState).
+   --coach-dry prints what would be sent; --no-coach skips the call. */
 async function coachStep(plan, metrics, logged, acts, today, previous) {
   const ctx = buildContext({ plan, metrics, logged, acts, today, score: metrics.score, previous });
   if (!ctx) return previous;
-  const key = coachKey(ctx);
-  if (flag('--coach-dry')) { log(JSON.stringify(ctx, null, 1)); log('Coach key ' + key + (previous && previous.key === key ? ' (unchanged)' : ' (would call)')); return previous; }
+  const { key, seen, why } = coachState(ctx, previous);
+  if (flag('--coach-dry')) { log(JSON.stringify(ctx, null, 1)); log('Coach key ' + key + (why ? ' (would call: ' + why + ')' : ' (unchanged)')); return previous; }
   if (flag('--no-coach')) return previous;
-  if (previous && previous.key === key) { log('Coach: nothing new since ' + previous.run.date); return previous; }
+  if (!why) { log('Coach: nothing new since ' + previous.run.date); return previous; }
   if (!process.env.ANTHROPIC_API_KEY) { log('Coach: ANTHROPIC_API_KEY not set — skipped'); return previous; }
-  const next = await runCoach(ctx, log);
-  return next ? { ...next, key } : previous;
+  log('Coach: called for a ' + why);
+  const next = await runCoach(ctx, metrics.caps, log);
+  /* a review stays on the page until the next one replaces it */
+  return next ? { review: (previous && previous.review) || null, ...next, key, seen } : previous;
 }
 
 /* ---------- main ---------- */

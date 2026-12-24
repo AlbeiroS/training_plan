@@ -154,6 +154,26 @@ p.sec-sub{color:var(--muted);font-size:.88rem;margin-bottom:16px}
 .cr-how li em{font-style:normal;font-weight:700;text-align:right}
 .cr-how li .cr-d{grid-column:1/-1;color:var(--muted);font-size:.7rem}
 .cr-how p{font-size:.72rem;color:var(--muted)}
+.verdict{display:flex;gap:14px;border:1px solid var(--line);border-left:5px solid var(--logged);border-radius:10px;
+  padding:12px 13px;margin-bottom:10px;background:#FBFAF7}
+.v-good{border-left-color:var(--good)} .v-warn{border-left-color:var(--warn)} .v-bad{border-left-color:var(--bad)}
+.vd-k{flex:0 0 92px;font-family:var(--f-head);font-weight:800;font-size:1.25rem;line-height:1.05;text-transform:uppercase}
+.vd-k i{font-style:normal;font-size:.95rem;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:#fff;background:var(--logged);margin-bottom:6px}
+.v-good .vd-k i{background:var(--good)} .v-warn .vd-k i{background:var(--warn);color:var(--ink)} .v-bad .vd-k i{background:var(--bad)}
+.vd-t{min-width:0;flex:1}
+.vd-t strong{display:block;font-size:.95rem;line-height:1.3;margin-bottom:4px}
+.vd-t p{font-size:.84rem;color:var(--ink-2);line-height:1.5}
+.vd-t .vd-x{font-size:.78rem;margin-top:5px}
+.vd-t .cr-how p{font-size:.76rem;margin-bottom:6px}
+.cr-how .vd-c li{grid-template-columns:18px minmax(0,1fr)}
+.cr-how .vd-c li span{grid-column:auto}
+.cr-how .vd-c li i{height:18px;width:18px;border-radius:50%;background:#E2DED4;color:var(--ink);display:flex;align-items:center;justify-content:center;
+  font-style:normal;font-weight:800;font-size:.66rem}
+.cr-how .vd-c li i.ok{background:var(--good);color:#fff}
+.cr-review{margin-top:10px}
+.coach-adj code{font-size:.72rem;color:var(--muted);white-space:nowrap}
+@media (max-width:520px){.verdict{flex-direction:column;gap:6px}.vd-k{flex:none;display:flex;align-items:center;gap:8px}.vd-k i{margin:0}}
 .coach-adj{margin-top:10px}
 .coach-adj h4{font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:2px}
 .coach-f{font-size:.74rem;color:var(--muted);margin:8px 0 2px}

@@ -283,7 +283,7 @@
       grid.appendChild(tile('Training load', a.toFixed(2) + '<small>×</small>',
         'Last 7 days vs your 4-week average. 0.8–1.3 builds fitness safely. ' +
         '<button type="button" class="tile-more" data-open="load-explain">How to read this ↓</button>',
-        al, a > 1.5 ? 'Spiking' : a > 1.3 ? 'Climbing fast' : a < 0.8 ? 'Detraining' : 'Sweet spot',
+        al, a > 1.5 ? 'Spiking' : a > 1.3 ? 'Climbing fast' : a < 0.8 ? 'Light' : 'Sweet spot',
         { scale: scale(a, 2, [[0, 0.8, 'lo'], [0.8, 1.3, 'ok'], [1.3, 1.5, 'hi'], [1.5, 2, 'top']], ['0.8', '1.3', '1.5']) }));
     }
 
@@ -333,6 +333,60 @@
   }
 
   /* ================= dashboard: the coach's read ================= */
+  /* The coach's verdict: numbers crossed with how he feels (scripts/coach/decide.mjs). */
+  var CALLS = {
+    push:    { word: 'Push more', icon: '↑', lv: 'good' },
+    hold:    { word: 'Hold',      icon: '=', lv: 'info' },
+    ease:    { word: 'Ease off',  icon: '↓', lv: 'warn' },
+    recover: { word: 'Recover',   icon: '✕', lv: 'bad' }
+  };
+  var NUMBERS = { strong: 'Strong', ok: 'OK', fatigue: 'Showing fatigue' };
+  var FEELS = { good: 'Good', tired: 'Tired', pain: 'Pain or illness', unknown: 'Not known yet' };
+
+  function verdictBox(v) {
+    var k = CALLS[v.call] || CALLS.hold;
+    var b = el('div', 'verdict v-' + k.lv);
+    b.appendChild(el('div', 'vd-k', '<i>' + k.icon + '</i>' + k.word));
+    var t = el('div', 'vd-t');
+    t.appendChild(el('strong', null, esc(v.headline)));
+    t.appendChild(el('p', null, esc(v.reason)));
+    t.appendChild(el('p', 'vd-x', 'Numbers: <b>' + (NUMBERS[v.numbers] || '—') + '</b> · You feel: <b>' + (FEELS[v.feel] || '—') + '</b>'));
+    if (v.feel === 'unknown') t.appendChild(el('p', 'vd-x', 'Write how it felt in the run’s private note in Strava. Without it the coach never asks for more.'));
+    var how = el('details', 'cr-how');
+    how.innerHTML = '<summary>What it takes to push more</summary>' +
+      (v.feel_note ? '<p>' + esc(v.feel_note) + '</p>' : '') +
+      '<ul class="vd-c">' + (v.checks || []).map(function (c) {
+        return '<li><i class="' + (c.ok ? 'ok' : 'no') + '">' + (c.ok ? '✓' : '–') + '</i><span>' + esc(c.label) +
+          ' <small>' + esc(c.detail) + '</small></span></li>';
+      }).join('') + '</ul>' +
+      (v.signals && v.signals.length ? '<p>Fatigue signs: ' + esc(v.signals.join(' · ')) + '</p>' : '') +
+      '<p>All of these, plus feeling good and no pain in 14 days. The rules are code, not Claude’s mood.</p>';
+    t.appendChild(how);
+    b.appendChild(t);
+    return b;
+  }
+
+  /* Suggested changes, minus the ones already approved or declined (PLAN.decisions). */
+  function changeList(title, list) {
+    var decided = (PLAN.decisions || []).map(function (d) { return d.id; });
+    var open = (list || []).filter(function (a) { return decided.indexOf(a.id) < 0; });
+    if (!open.length) return null;
+    var adj = el('div', 'coach-adj');
+    adj.appendChild(el('h4', null, title));
+    open.forEach(function (a) {
+      var lv = a.urgency === 'now' ? 'bad' : a.urgency === 'this_week' ? 'warn' : 'info';
+      var word = a.urgency === 'now' ? 'Now' : a.urgency === 'this_week' ? 'This week' : 'Consider';
+      var row = el('div', 'alert a-' + lv);
+      row.appendChild(el('i', null, lv === 'info' ? 'i' : '!'));
+      var t = el('div');
+      t.appendChild(el('strong', null, word + ' · Week ' + esc(a.week) + (a.day !== 'Any' ? ' ' + esc(a.day) : '') + ' — ' + esc(a.change)));
+      t.appendChild(el('span', null, esc(a.reason) + (a.id ? ' <code>#' + esc(a.id) + '</code>' : '')));
+      row.appendChild(t);
+      adj.appendChild(row);
+    });
+    return adj;
+  }
+
   /* PLAN_ACTUALS.coach is written by scripts/coach/coach.mjs (Claude) after a new
      run or note; metrics.score is the weighted block score, computed in code. */
   function renderCoach() {
@@ -351,6 +405,7 @@
       head.appendChild(el('span', null, 'Claude · ' + ago + ' ago · from Strava and your notes'));
     }
     card.appendChild(head);
+    if (c && c.verdict) card.appendChild(verdictBox(c.verdict));
 
     var grid = el('div', 'coach-grid');
 
@@ -391,25 +446,25 @@
     }
     card.appendChild(grid);
 
+    /* the last weekly or end-of-block review; it stays until the next one */
+    var any = false, rv = c && c.review;
+    if (rv) {
+      var rb = el('div', 'cr cr-review');
+      rb.appendChild(el('div', 'cr-k', (rv.kind === 'block' ? 'End-of-block review · whole plan · after week ' : 'Weekly review · after week ') + esc(rv.week)));
+      rb.appendChild(el('strong', null, (CALLS[rv.call] || CALLS.hold).word + ' — ' + esc(rv.headline)));
+      rb.appendChild(el('p', null, esc(rv.summary)));
+      var rl = changeList('Proposed in this review', rv.adjustments);
+      if (rl) { rb.appendChild(rl); any = true; }
+      card.appendChild(rb);
+    }
+
     /* suggested changes to the plan */
-    if (c && c.adjustments && c.adjustments.length) {
-      var adj = el('div', 'coach-adj');
-      adj.appendChild(el('h4', null, 'Suggested changes to the plan'));
-      c.adjustments.forEach(function (a) {
-        var lv = a.urgency === 'now' ? 'bad' : a.urgency === 'this_week' ? 'warn' : 'info';
-        var word = a.urgency === 'now' ? 'Now' : a.urgency === 'this_week' ? 'This week' : 'Consider';
-        var row = el('div', 'alert a-' + lv);
-        row.appendChild(el('i', null, lv === 'info' ? 'i' : '!'));
-        var t = el('div');
-        t.appendChild(el('strong', null, esc(word) + ' · Week ' + esc(a.week) + (a.day !== 'Any' ? ' ' + esc(a.day) : '') + ' — ' + esc(a.change)));
-        t.appendChild(el('span', null, esc(a.reason)));
-        row.appendChild(t);
-        adj.appendChild(row);
-      });
-      adj.appendChild(el('p', 'coach-f', 'Suggestions only. The plan changes when you decide — ask Claude Code to apply one.'));
-      card.appendChild(adj);
-    } else if (c) {
-      card.appendChild(el('p', 'coach-f', 'No changes to the plan suggested.'));
+    if (c) {
+      var al = changeList('Suggested changes to the plan', c.adjustments);
+      if (al) { card.appendChild(al); any = true; }
+      card.appendChild(el('p', 'coach-f', any
+        ? 'Suggestions only: nothing changes until you decide. Tell Claude Code “approve” or “decline” with the # code.'
+        : 'No changes to the plan suggested.'));
     }
     box.appendChild(card);
   }

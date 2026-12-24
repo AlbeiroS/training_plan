@@ -512,9 +512,9 @@
     xLabels(svg, weeks, band, PADT + plotH + 18, 1);
     hitBands(svg, weeks, band, plotH, function (w, i) {
       return tipHead(w) + '<span>Load ratio ' + (vals[i] != null ? vals[i].toFixed(2) : '—') + '</span>' +
-             '<span>Relative effort ' + (m.weeks[i] ? m.weeks[i].re : 0) + '</span>';
+             '<span>Heart-rate load ' + (m.weeks[i] ? (m.weeks[i].load != null ? m.weeks[i].load : m.weeks[i].re) : 0) + '</span>';
     });
-    return { svg: svg, stat: m.acwr != null ? 'Today ' + m.acwr.toFixed(2) + ' <span>· the last 7 days of Strava relative effort against the 4-week average.</span>' : '' };
+    return { svg: svg, stat: m.acwr != null ? 'Today ' + m.acwr.toFixed(2) + ' <span>· the last 7 days of heart-rate load against the 4-week average.</span>' : '' };
   }
 
   /* ================= 7 · easy-run efficiency ================= */
@@ -582,8 +582,8 @@
   /* The ranges here must match the tile in plan.js and the bands in loadChart. */
   var LOAD_EXPLAIN = {
     q: 'What is training load, and how do I read it?',
-    a: '<p><strong>How it is worked out.</strong> Strava gives every run a <em>Relative Effort</em> score from ' +
-       'your heart rate: how long you spent in each zone, with the hard zones counting more. The ratio is ' +
+    a: '<p><strong>How it is worked out.</strong> Every run gets a score from your heart rate: ' +
+       'the minutes in each zone times the zone number, so hard minutes count more. The ratio is ' +
        'the last 7 days of those scores divided by your average week over the last 28 days. ' +
        '<strong>1.0 means this week looks like your usual month.</strong></p>' +
        '<dl class="explain-r">' +
@@ -600,8 +600,8 @@
        'a 40-mile week after a month of 20s reads near 2. That is why a big week can be safe and a ' +
        'modest one can be a spike.</p>' +
        '<p><strong>Your heart rate.</strong> The ratio compares you with yourself, so a naturally high heart ' +
-       'rate does not skew it. Changing your zones in Strava can shift it for up to four weeks, while ' +
-       'scores from the old and new zones are mixed.</p>' +
+       'rate does not skew it. If you change your zones in Strava, every run is scored again on the new ones, ' +
+       'so old and new weeks stay comparable.</p>' +
        '<p class="explain-f">A guide, not a rule: how your legs feel still wins.</p>'
   };
 

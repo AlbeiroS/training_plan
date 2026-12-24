@@ -162,6 +162,18 @@ export function match(plan, acts) {
   return { logged, extras, kinds };
 }
 
+/* Training load of one run: minutes in each HR zone × the zone number (Edwards).
+   Not Strava's relative effort: Strava does not rescore old runs when the zones
+   change, so after Dec 5 2026 the same run scored ~30% less and the load ratio read
+   0.54 instead of 0.73. The sync re-splits every run on the current zones, so this
+   stays comparable. Without HR zones: relative effort × 2 (its rough scale against
+   this one), or easy-run minutes. */
+export function loadOf(a) {
+  const sec = a.zones ? a.zones.reduce((t, s) => t + s, 0) : 0;
+  if (sec >= a.moving * 0.5) return a.zones.reduce((t, s, i) => t + (s / 60) * (i + 1), 0) * Math.max(1, a.moving / sec);
+  return a.re != null ? a.re * 2 : (a.moving / 60) * 2;
+}
+
 /* ---------- 3 · indicators ---------- */
 export function metrics(plan, acts, { logged, extras, kinds }, ctx) {
   const paces = paceTable(plan);
@@ -176,9 +188,9 @@ export function metrics(plan, acts, { logged, extras, kinds }, ctx) {
     const runs = acts.filter((a) => inWeek(a) === w.n);
     const actual = runs.reduce((t, a) => t + a.mi, 0);
     const zones = [0, 0, 0, 0, 0];
-    let zSec = 0, moving = 0, re = 0;
+    let zSec = 0, moving = 0, re = 0, effort = 0;
     runs.forEach((a) => {
-      moving += a.moving; re += a.re || 0;
+      moving += a.moving; re += a.re || 0; effort += loadOf(a);
       if (a.zones) a.zones.forEach((s, i) => { zones[i] += s; zSec += s; });
     });
     /* the long run: the session the plan calls long (or race), as matched */
@@ -199,15 +211,15 @@ export function metrics(plan, acts, { logged, extras, kinds }, ctx) {
       longest: r2(longest), long: longRun,
       zones: zSec ? zones.map((s) => Math.round(s)) : null,
       zoneCover: moving ? r2(Math.min(1, zSec / moving)) : 0,
-      re: Math.round(re)
+      re: Math.round(re), load: Math.round(effort)
     };
   });
 
-  /* --- training load: acute (7 d) vs chronic (28 d) relative effort --- */
+  /* --- training load: acute (7 d) vs chronic (28 d), see loadOf() --- */
   const loadOn = {};
   acts.forEach((a) => {
     const d = parseDay(a.start);
-    loadOn[d] = (loadOn[d] || 0) + (a.re != null ? a.re : a.moving / 60);
+    loadOn[d] = (loadOn[d] || 0) + loadOf(a);
   });
   function acwrAt(day) {
     let acute = 0, chronic = 0;

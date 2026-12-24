@@ -48,6 +48,7 @@ scripts/strava/build.mjs     pure part: match runs to sessions, compute indicato
 scripts/strava/api.mjs       the only file that knows Strava's field names
 scripts/strava/score.mjs     the 0–100 block score (code, not Claude)
 scripts/coach/coach.mjs      the coach: context → Claude → the read + suggested changes
+scripts/coach/decide.mjs     the coach's rules: push / hold / ease / recover, reviews, caps (code)
 package.json                 one dependency, @anthropic-ai/sdk, for the coach only
 scripts/strava-auth.mjs      one-time OAuth; stores the GitHub secrets
 .github/workflows/strava-sync.yml  the sync job: dispatched by the Sheet, cron as backup
@@ -78,6 +79,7 @@ The file is `window.PLAN_DATA = { ... };` wrapping this object:
   "races":  [ { "name", "short", "date", "week", "goal", "note" } ],  // week = the plan week it falls in; short = chart label (HOU)
   "paces":  [ { "key", "label", "pace", "note" } ],   // key must match a --var in plan.css
   "phases": { "base": { "label", "color", "weeks", "objective", "focus" } },
+  "decisions": [ { "id", "date", "week", "day", "change", "answer" } ],  // optional: coach suggestions approved/declined
   "weeks":  [ { "n", "phase", "title", "dates", "total", "note",
                 "s": [ { "day", "type", "mi", "det", "feel" } ] } ]
 }
@@ -175,7 +177,8 @@ create an API app at strava.com/settings/api with callback domain `localhost`, r
 
 Indicators (all computed in `build.mjs`, the page only draws): weekly run vs planned,
 long run vs plan and the 21 mi cap, HR-zone split (80/20), interval reps vs the plan's
-interval pace, acute:chronic load from Strava relative effort, easy-run metres per
+interval pace, acute:chronic load (minutes per HR zone × zone number, `loadOf()` — not
+Strava's relative effort, which is not rescored when the zones change), easy-run metres per
 heartbeat, aerobic decoupling on runs over an hour, marathon estimate (Riegel ×1.06
 from the best **race-flagged** effort in 12 weeks — training efforts are excluded on
 purpose), shoe mileage. Alerts: caps, long runs >125% of plan, +10% week jumps, load
@@ -206,20 +209,39 @@ as `coach`; `renderCoach()` draws the card under the status tiles. Two parts:
   intensity 10 · load 10 (parts with no data are dropped and the rest renormalised).
   Claude only adds the trend word, a headline and a summary. The card's "How the N is
   built" shows the parts.
+- **The verdict** — Push more / Hold / Ease off / Recover. The athlete asked for a plan
+  that adapts (Dec 24 2026), so the coach crosses the numbers with how he feels. **Code
+  decides, in `decide.mjs`:** it grades the numbers (`strong` / `ok` / `fatigue`), Claude
+  only reads the *feel* out of his notes (good / tired / pain / unknown), and the
+  `VERDICTS` table gives the answer. Pain is enough on its own; **with no notes the feel
+  is unknown and the plan never goes up**. Pushing also needs three weeks at 90%+ of
+  plan, easy efficiency and decoupling holding, load ≤1.3, no pain in 14 days, and no
+  race within 28 days ahead or 14 behind. `allowed()` then drops any suggestion that is
+  harder than the verdict permits, breaks a cap, or is a second push at the same time.
 - **Suggested changes** — at most three, only for the current and next two weeks, with
-  urgency now / this week / consider. They are **suggestions only**: nothing rewrites
-  the plan file automatically. The athlete asks Claude Code to apply one, and then the
-  usual rules hold (caps, `total` = sum of `mi`, bump `?v=`).
+  urgency now / this week / consider.
+- **Reviews** — every Sunday (or Saturday once the week is fully run) a short look at
+  the week. At the end of a hard block, the week before a down week (`endsBlock()`:
+  10, 17 and 21 are left), it is a **block review**: all weeks so far, all remaining weeks, paces
+  included, up to five proposals. A review stays on the page until the next one.
+
+Everything is a **suggestion only**: nothing rewrites the plan file automatically. Each
+has a `#id`. When the athlete approves or declines one, edit the plan if approved (usual
+rules: caps, `total` = sum of `mi`, bump `?v=`) and **record it in the plan's
+`decisions`** either way — that hides it from the page and tells the coach not to ask again.
 
 How he feels outranks the numbers — a sore foot beats a perfect load ratio. His feel
 comes from the Strava **private note**, the description, Perceived Exertion, and the
-Sheet `notes` column (last 14 days). Notes on runs from the last 3 days (`FEEL_DAYS`)
-are re-read each sync, so a note added after the run still counts. **Raw notes go only
-to the API, never into the public snapshot** (`_feel` is stripped before writing).
-Claude's own text *is* public, so the prompt keeps health mentions brief.
+Sheet `notes` column, over the last 28 days (`FEEL_DAYS`, `NOTE_DAYS`: one block). Strava
+notes are re-read on every sync because they cannot be cached: the snapshot is public.
+**Raw notes go only to the API, never into the public snapshot** (`_feel` is stripped
+before writing). Claude's own text *is* public, so the prompt forbids quoting notes and
+keeps health mentions brief.
 
-Claude is called only when something changed: `coach.key` is a hash of the latest run
-plus the notes, and an unchanged key reuses the previous read. About $0.10 a call.
+Claude is called only for a new run, a new or edited note, or a review not yet written
+(`coachState()`; `coach.seen` holds keyed fingerprints of notes already read). About $0.10
+a call, more for a block review. Bump `VERSION` in `coach.mjs` when the prompt or rules
+change, to get a fresh read. Tests: `node --test scripts/coach/decide.test.mjs`.
 `ANTHROPIC_API_KEY` is a repo secret the athlete created; without it the coach is
 skipped and the sync is unchanged. Any API failure, refusal or truncation keeps the
 previous read — the coach never fails the sync. Local flags: `--coach-dry` prints the
