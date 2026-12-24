@@ -333,15 +333,17 @@
   }
 
   /* ================= dashboard: the coach's read ================= */
-  /* The coach's verdict: numbers crossed with how he feels (scripts/coach/decide.mjs). */
+  /* This card is in Spanish at the athlete's request (the rest of the page is English).
+     The coach's verdict: numbers crossed with how he feels (scripts/coach/decide.mjs). */
   var CALLS = {
-    push:    { word: 'Push more', icon: '↑', lv: 'good' },
-    hold:    { word: 'Hold',      icon: '=', lv: 'info' },
-    ease:    { word: 'Ease off',  icon: '↓', lv: 'warn' },
-    recover: { word: 'Recover',   icon: '✕', lv: 'bad' }
+    push:    { word: 'Exigir más', icon: '↑', lv: 'good' },
+    hold:    { word: 'Mantener',  icon: '=', lv: 'info' },
+    ease:    { word: 'Bajar',     icon: '↓', lv: 'warn' },
+    recover: { word: 'Recuperar', icon: '✕', lv: 'bad' }
   };
-  var NUMBERS = { strong: 'Strong', ok: 'OK', fatigue: 'Showing fatigue' };
-  var FEELS = { good: 'Good', tired: 'Tired', pain: 'Pain or illness', unknown: 'Not known yet' };
+  var NUMBERS = { strong: 'Fuertes', ok: 'Bien', fatigue: 'Con fatiga' };
+  var FEELS = { good: 'Bien', tired: 'Cansado', pain: 'Dolor o enfermedad', unknown: 'Aún no se sabe' };
+  var DIAS = { Mon: 'lun', Tue: 'mar', Wed: 'mié', Thu: 'jue', Fri: 'vie', Sat: 'sáb', Sun: 'dom' };
 
   function verdictBox(v) {
     var k = CALLS[v.call] || CALLS.hold;
@@ -350,17 +352,17 @@
     var t = el('div', 'vd-t');
     t.appendChild(el('strong', null, esc(v.headline)));
     t.appendChild(el('p', null, esc(v.reason)));
-    t.appendChild(el('p', 'vd-x', 'Numbers: <b>' + (NUMBERS[v.numbers] || '—') + '</b> · You feel: <b>' + (FEELS[v.feel] || '—') + '</b>'));
-    if (v.feel === 'unknown') t.appendChild(el('p', 'vd-x', 'Write how it felt in the run’s private note in Strava. Without it the coach never asks for more.'));
+    t.appendChild(el('p', 'vd-x', 'Tus números: <b>' + (NUMBERS[v.numbers] || '—') + '</b> · Te sientes: <b>' + (FEELS[v.feel] || '—') + '</b>'));
+    if (v.feel === 'unknown') t.appendChild(el('p', 'vd-x', 'Escribe cómo te sentiste en la nota privada de Strava. Sin eso, el coach nunca te pide más.'));
     var how = el('details', 'cr-how');
-    how.innerHTML = '<summary>What it takes to push more</summary>' +
+    how.innerHTML = '<summary>Qué hace falta para exigir más</summary>' +
       (v.feel_note ? '<p>' + esc(v.feel_note) + '</p>' : '') +
       '<ul class="vd-c">' + (v.checks || []).map(function (c) {
         return '<li><i class="' + (c.ok ? 'ok' : 'no') + '">' + (c.ok ? '✓' : '–') + '</i><span>' + esc(c.label) +
           ' <small>' + esc(c.detail) + '</small></span></li>';
       }).join('') + '</ul>' +
-      (v.signals && v.signals.length ? '<p>Fatigue signs: ' + esc(v.signals.join(' · ')) + '</p>' : '') +
-      '<p>All of these, plus feeling good and no pain in 14 days. The rules are code, not Claude’s mood.</p>';
+      (v.signals && v.signals.length ? '<p>Señales de fatiga: ' + esc(v.signals.join(' · ')) + '</p>' : '') +
+      '<p>Todo esto, más sentirte bien y 14 días sin dolor. Las reglas están en el código, no las decide Claude.</p>';
     t.appendChild(how);
     b.appendChild(t);
     return b;
@@ -375,11 +377,11 @@
     adj.appendChild(el('h4', null, title));
     open.forEach(function (a) {
       var lv = a.urgency === 'now' ? 'bad' : a.urgency === 'this_week' ? 'warn' : 'info';
-      var word = a.urgency === 'now' ? 'Now' : a.urgency === 'this_week' ? 'This week' : 'Consider';
+      var word = a.urgency === 'now' ? 'Ahora' : a.urgency === 'this_week' ? 'Esta semana' : 'Para considerar';
       var row = el('div', 'alert a-' + lv);
       row.appendChild(el('i', null, lv === 'info' ? 'i' : '!'));
       var t = el('div');
-      t.appendChild(el('strong', null, word + ' · Week ' + esc(a.week) + (a.day !== 'Any' ? ' ' + esc(a.day) : '') + ' — ' + esc(a.change)));
+      t.appendChild(el('strong', null, word + ' · Semana ' + esc(a.week) + (a.day !== 'Any' ? ' ' + (DIAS[a.day] || esc(a.day)) : '') + ' — ' + esc(a.change)));
       t.appendChild(el('span', null, esc(a.reason) + (a.id ? ' <code>#' + esc(a.id) + '</code>' : '')));
       row.appendChild(t);
       adj.appendChild(row);
@@ -397,12 +399,13 @@
     if (!sc && !c) return;
 
     var card = el('div', 'coach');
+    card.lang = 'es';
     var head = el('div', 'coach-h');
-    head.appendChild(el('h3', null, 'Coach’s read'));
+    head.appendChild(el('h3', null, 'Lo que dice el coach'));
     if (c) {
       var mins = Math.round((Date.now() - Date.parse(c.at)) / 60000);
       var ago = mins < 60 ? mins + ' min' : mins < 2880 ? Math.round(mins / 60) + ' h' : Math.round(mins / 1440) + ' d';
-      head.appendChild(el('span', null, 'Claude · ' + ago + ' ago · from Strava and your notes'));
+      head.appendChild(el('span', null, 'Claude · hace ' + ago + ' · con Strava y tus notas'));
     }
     card.appendChild(head);
     if (c && c.verdict) card.appendChild(verdictBox(c.verdict));
@@ -413,8 +416,7 @@
     if (c && c.run) {
       var r = el('div', 'cr');
       var d = parseDate(c.run.date);
-      r.appendChild(el('div', 'cr-k', 'Last run · ' + DAYS[(d.getDay() + 6) % 7] + ' ' +
-        d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })));
+      r.appendChild(el('div', 'cr-k', 'Última carrera · ' + d.toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' })));
       r.appendChild(el('div', 'cr-v', esc(c.run.score) + '<small>/10</small>'));
       r.appendChild(el('strong', null, esc(c.run.headline)));
       r.appendChild(el('p', null, esc(c.run.summary)));
@@ -424,14 +426,14 @@
     /* the block */
     if (sc) {
       var b = el('div', 'cr');
-      b.appendChild(el('div', 'cr-k', 'The block · weeks ' + sc.weeks[0] + '–' + sc.weeks[1]));
-      var tr = c && c.block ? { up: '↗ Improving', steady: '→ Steady', down: '↘ Slipping' }[c.block.trend] : '';
+      b.appendChild(el('div', 'cr-k', 'El bloque · semanas ' + sc.weeks[0] + '–' + sc.weeks[1]));
+      var tr = c && c.block ? { up: '↗ Mejorando', steady: '→ Estable', down: '↘ Bajando' }[c.block.trend] : '';
       b.appendChild(el('div', 'cr-v', esc(sc.score) + '<small>/100</small>' + (tr ? '<em>' + tr + '</em>' : '')));
       if (c && c.block) {
         b.appendChild(el('strong', null, esc(c.block.headline)));
         b.appendChild(el('p', null, esc(c.block.summary)));
       } else {
-        b.appendChild(el('p', null, 'Claude’s read appears here after your next run, once the coach is switched on.'));
+        b.appendChild(el('p', null, 'La lectura de Claude aparece aquí después de tu próxima carrera, cuando el coach esté activo.'));
       }
       var how = el('details', 'cr-how');
       var rows = sc.parts.map(function (p) {
@@ -439,8 +441,8 @@
           '<i><b style="width:' + Math.round(p.value * 100) + '%"></b></i>' +
           '<em>' + Math.round(p.value * 100) + '</em><small class="cr-d">' + esc(p.detail) + '</small></li>';
       }).join('');
-      how.innerHTML = '<summary>How the ' + sc.score + ' is built</summary><ul>' + rows + '</ul>' +
-        '<p>A weighted score over the last four weeks, computed from Strava — not by Claude.</p>';
+      how.innerHTML = '<summary>Cómo se calcula el ' + sc.score + '</summary><ul>' + rows + '</ul>' +
+        '<p>Mide cuánto cumpliste el plan en las últimas cuatro semanas. Se calcula con Strava, no lo decide Claude.</p>';
       b.appendChild(how);
       grid.appendChild(b);
     }
@@ -450,21 +452,21 @@
     var any = false, rv = c && c.review;
     if (rv) {
       var rb = el('div', 'cr cr-review');
-      rb.appendChild(el('div', 'cr-k', (rv.kind === 'block' ? 'End-of-block review · whole plan · after week ' : 'Weekly review · after week ') + esc(rv.week)));
+      rb.appendChild(el('div', 'cr-k', (rv.kind === 'block' ? 'Revisión de fin de bloque · todo el plan · tras la semana ' : 'Revisión semanal · tras la semana ') + esc(rv.week)));
       rb.appendChild(el('strong', null, (CALLS[rv.call] || CALLS.hold).word + ' — ' + esc(rv.headline)));
       rb.appendChild(el('p', null, esc(rv.summary)));
-      var rl = changeList('Proposed in this review', rv.adjustments);
+      var rl = changeList('Propuestas de esta revisión', rv.adjustments);
       if (rl) { rb.appendChild(rl); any = true; }
       card.appendChild(rb);
     }
 
     /* suggested changes to the plan */
     if (c) {
-      var al = changeList('Suggested changes to the plan', c.adjustments);
+      var al = changeList('Cambios sugeridos al plan', c.adjustments);
       if (al) { card.appendChild(al); any = true; }
       card.appendChild(el('p', 'coach-f', any
-        ? 'Suggestions only: nothing changes until you decide. Tell Claude Code “approve” or “decline” with the # code.'
-        : 'No changes to the plan suggested.'));
+        ? 'Son solo sugerencias: nada cambia hasta que tú decidas. Dile a Claude Code “aprueba” o “rechaza” con el código #.'
+        : 'Sin cambios sugeridos al plan.'));
     }
     box.appendChild(card);
   }

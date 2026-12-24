@@ -22,6 +22,7 @@ export const VERDICTS = {
   fatigue: { good: 'hold', tired: 'ease', pain: 'recover', unknown: 'hold' }
 };
 
+/* labels and details below are shown on the coach card, which is in Spanish */
 const mean = (a) => a.reduce((t, x) => t + x, 0) / a.length;
 
 /* The last hard week before a down week: where the block is judged as a whole. */
@@ -67,10 +68,10 @@ export function readNumbers(plan, metrics, logged, today, noteDates) {
 
   const load = metrics.acwr;
   const signals = [];
-  if (load != null && load > 1.3) signals.push('Training load at ' + load + '× the four-week average');
-  if (efChange != null && efChange <= -4) signals.push('Easy runs ' + Math.abs(efChange) + '% less efficient per heartbeat than before');
-  if (drift != null && drift > 7) signals.push('Latest long run faded ' + drift + '% (decoupling)');
-  if (missed >= 2) signals.push(missed + ' planned sessions missed in 14 days');
+  if (load != null && load > 1.3) signals.push('Carga en ' + load + '× tu promedio de cuatro semanas');
+  if (efChange != null && efChange <= -4) signals.push('Carreras fáciles ' + Math.abs(efChange) + '% menos eficientes por latido que antes');
+  if (drift != null && drift > 7) signals.push('En el último fondo tu ritmo por latido cayó ' + drift + '% en la segunda mitad');
+  if (missed >= 2) signals.push(missed + ' sesiones del plan sin correr en 14 días');
 
   /* finished weeks; on Sunday, or a Saturday with everything run, this one counts */
   const doneThis = dow === 6 || (dow === 5 && metrics.weeks[now] && metrics.weeks[now].actual >= metrics.weeks[now].planned * 0.9);
@@ -81,15 +82,15 @@ export function readNumbers(plan, metrics, logged, today, noteDates) {
   const notes14 = new Set(noteDates.filter((d) => parseDay(d) >= t - 14 * DAY_MS)).size;
 
   const checks = [
-    { label: 'Three weeks run at 90% of plan or more', ok: three.length === 3 && three.every((w) => w.actual >= w.planned * 0.9),
-      detail: three.map((w) => 'wk ' + w.n + ' ' + Math.round(w.actual) + '/' + w.planned).join(' · ') },
-    { label: 'Easy runs holding or improving', ok: efChange != null && efChange >= -2,
-      detail: efChange == null ? 'not enough easy runs yet' : (efChange > 0 ? '+' : '') + efChange + '% per heartbeat' },
-    { label: 'Long run steady to the end', ok: drift != null && drift < 5, detail: drift == null ? 'no recent long run' : drift + '% decoupling (under 5)' },
-    { label: 'Training load not already high', ok: load != null && load <= 1.3, detail: load == null ? 'no data' : load + '× (1.3 or less)' },
-    { label: 'No race close, not a recovery or taper phase', ok: !near && !NO_PUSH_PHASE.test(phase),
-      detail: near ? near.r.name + (near.days >= 0 ? ' in ' + near.days + ' days' : ' ' + -near.days + ' days ago') : phase },
-    { label: 'Notes on 3 or more runs in 14 days', ok: notes14 >= 3, detail: notes14 + ' with a note or effort score' }
+    { label: 'Tres semanas cumplidas al 90% o más', ok: three.length === 3 && three.every((w) => w.actual >= w.planned * 0.9),
+      detail: three.map((w) => 'sem ' + w.n + ' ' + Math.round(w.actual) + '/' + w.planned).join(' · ') },
+    { label: 'Carreras fáciles igual o mejor que antes', ok: efChange != null && efChange >= -2,
+      detail: efChange == null ? 'aún hay pocas carreras fáciles' : (efChange > 0 ? '+' : '') + efChange + '% por latido' },
+    { label: 'Fondo estable hasta el final', ok: drift != null && drift < 5, detail: drift == null ? 'sin fondo reciente' : 'caída de ' + drift + '% por latido (menos de 5)' },
+    { label: 'La carga no está ya alta', ok: load != null && load <= 1.3, detail: load == null ? 'sin datos' : load + '× (1.3 o menos)' },
+    { label: 'Sin carrera cerca ni fase de recuperación o taper', ok: !near && !NO_PUSH_PHASE.test(phase),
+      detail: near ? near.r.name + (near.days >= 0 ? ' en ' + near.days + ' días' : ' hace ' + -near.days + ' días') : 'fase ' + phase },
+    { label: 'Notas en 3 días o más de los últimos 14', ok: notes14 >= 3, detail: notes14 + ' con nota o esfuerzo percibido' }
   ];
 
   const state = signals.length >= 2 || (load != null && load > 1.5) ? 'fatigue'

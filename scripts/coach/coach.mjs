@@ -24,7 +24,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DAY_MS = 86400000;
 const M_PER_MI = 1609.344;
 const NOTE_DAYS = 28;              // one block: three building weeks and a down week
-const VERSION = 2;                 // bump when the prompt or rules change, to get a fresh read
+const VERSION = 3;                 // bump when the prompt or rules change, to get a fresh read
 
 const ATHLETE = [
   'Marathon PR 3:14:42. Eight-time Houston Marathon starter; qualified for Boston 2027.',
@@ -43,9 +43,9 @@ ${ATHLETE}
 
 Write:
 1. feel — how he is doing as a person, read ONLY from his_notes (words and perceived exertion). Weigh the last 14 days most. state: good (notes sound comfortable, strong or positive), tired (heavy legs, poor sleep, struggling, runs feeling harder than they should), pain (pain, a niggle, illness or injury that is current or not clearly gone), unknown (no notes, or notes that only describe the run without saying how it felt). When notes conflict, the latest wins, but do not dismiss a repeated complaint. One hard workout that felt hard is normal, not tired. pain_last_14_days: true if any note in that time mentions pain, injury or illness, even if resolved. summary: one or two sentences saying what in the notes led you there; say plainly when he has not told you enough.
-2. verdict — headline (under 70 characters) and reason (2-3 sentences). The verdict word itself is not yours: look it up in decision.verdict_by_feel using your feel state, and explain that one. (push becomes hold when pain_last_14_days is true.) Name the numbers and the feel that lead to it. When it is hold, say what would have to be true to push, using decision.room_to_push.
-3. run — the most recent run. score 1-10 for how well it served its purpose (an easy day run easy scores high; a run that ignored its purpose scores low). headline: one line, under 70 characters. summary: 2-3 short sentences with the numbers that matter. Reps or tempo faster than planned at the same or lower heart rate are a sign of fitness; the same speed bought with a rising heart rate is not. Say which one it was.
-4. block — the last four weeks as a whole. The block score is already computed and measures how closely he followed the plan, not how fit he is; do not invent another. trend: up, steady or down. headline under 70 characters. summary: 2-3 sentences: what is working, what is the biggest risk, what to focus on next.
+2. verdict — headline (under 80 characters) and reason (2-3 sentences). The verdict word itself is not yours: look it up in decision.verdict_by_feel using your feel state, and explain that one. (push becomes hold when pain_last_14_days is true.) Name the numbers and the feel that lead to it. When it is hold, say what would have to be true to push, using decision.room_to_push.
+3. run — the most recent run. score 1-10 for how well it served its purpose (an easy day run easy scores high; a run that ignored its purpose scores low). headline: one line, under 80 characters. summary: 2-3 short sentences with the numbers that matter. Reps or tempo faster than planned at the same or lower heart rate are a sign of fitness; the same speed bought with a rising heart rate is not. Say which one it was.
+4. block — the last four weeks as a whole. The block score is already computed and measures how closely he followed the plan, not how fit he is; do not invent another. trend: up, steady or down. headline under 80 characters. summary: 2-3 sentences: what is working, what is the biggest risk, what to focus on next.
 5. adjustments — changes to specific sessions in "upcoming". At most three. An empty list is right when nothing should change.
 6. review — only when "review_due" is present; see below.
 
@@ -70,7 +70,7 @@ Rules:
 - Ground every statement in the numbers or notes you were given. If data is missing, say so rather than guess.
 - Paces are per mile. Be direct and brief; no greetings, no filler, no motivational slogans.
 - Your text is shown on a public web page. Never quote his notes. Mention health details only as briefly as the advice needs ("sore left foot"), never more, and leave out anything personal that is not about training.
-- Write in English.`;
+- Write every text field in Spanish: clear, everyday Latin American Spanish, speaking to him directly as "tú" (never "usted", never about him as "él"). Keep the JSON keys and enum values in English. Day and month names in Spanish (sábado, 17 de enero). Paces, distances and session shorthand stay as they are (7:30–7:40/mi, mi, 4 × 1200 m, tempo, Z2). Say "ritmo de maratón" for MP, "pulso" for heart rate, "repeticiones" for reps, "semana de descarga" for a down week, and explain decoupling in plain words ("cuánto cae tu ritmo por latido en la segunda mitad"), not as a loan word. In the verdict, call the four answers exigir más, mantener, bajar, recuperar, and do not mention "the decision table".`;
 
 const str = { type: 'string' };
 const obj = (properties) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
@@ -228,18 +228,18 @@ export function clean(out, ctx, caps) {
   const numbers = { state: ctx.decision.numbers, notes14: ctx.decision.runs_with_notes_in_14_days };
   const v = verdictFor(numbers, out.feel);
   const changes = (list, max, call = v.verdict) => allowed(list, call, ctx.upcoming, caps, max).map((a) => ({
-    id: idOf(a), week: a.week, day: a.day, direction: a.direction, new_mi: a.new_mi, urgency: a.urgency, change: cut(a.change, 240), reason: cut(a.reason, 300)
+    id: idOf(a), week: a.week, day: a.day, direction: a.direction, new_mi: a.new_mi, urgency: a.urgency, change: cut(a.change, 320), reason: cut(a.reason, 400)
   }));
   const due = ctx.review_due;
   const inReview = due && out.review ? changes(out.review.adjustments, due.kind === 'block' ? 5 : 2) : [];
   const pushed = inReview.some((a) => a.direction === 'push');      // one step up in total, not one per list
   return {
-    verdict: { call: v.verdict, feel: v.feel, numbers: numbers.state, headline: cut(out.verdict.headline, 90), reason: cut(out.verdict.reason, 600),
-               feel_note: cut(out.feel.summary, 300), signals: ctx.decision.fatigue_signals, checks: ctx.decision.room_to_push },
-    run: { score: Math.max(1, Math.min(10, Math.round(+out.run.score || 0))), headline: cut(out.run.headline, 90), summary: cut(out.run.summary, 600) },
-    block: { trend: out.block.trend, headline: cut(out.block.headline, 90), summary: cut(out.block.summary, 600) },
+    verdict: { call: v.verdict, feel: v.feel, numbers: numbers.state, headline: cut(out.verdict.headline, 120), reason: cut(out.verdict.reason, 800),
+               feel_note: cut(out.feel.summary, 400), signals: ctx.decision.fatigue_signals, checks: ctx.decision.room_to_push },
+    run: { score: Math.max(1, Math.min(10, Math.round(+out.run.score || 0))), headline: cut(out.run.headline, 120), summary: cut(out.run.summary, 800) },
+    block: { trend: out.block.trend, headline: cut(out.block.headline, 120), summary: cut(out.block.summary, 800) },
     adjustments: changes(out.adjustments, 3, pushed ? 'hold' : v.verdict),
-    ...(due && out.review ? { review: { ...due, call: v.verdict, headline: cut(out.review.headline, 90), summary: cut(out.review.summary, due.kind === 'block' ? 1400 : 700),
+    ...(due && out.review ? { review: { ...due, call: v.verdict, headline: cut(out.review.headline, 120), summary: cut(out.review.summary, due.kind === 'block' ? 1800 : 900),
                                         adjustments: inReview } } : {})
   };
 }

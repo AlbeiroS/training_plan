@@ -238,6 +238,10 @@ notes are re-read on every sync because they cannot be cached: the snapshot is p
 before writing). Claude's own text *is* public, so the prompt forbids quoting notes and
 keeps health mentions brief.
 
+**The coach card is in Spanish** (the athlete's request; the rest of the page is English):
+Claude's text via the prompt, card labels in `plan.js`, check labels in `decide.mjs`,
+score parts in `score.mjs`.
+
 Claude is called only for a new run, a new or edited note, or a review not yet written
 (`coachState()`; `coach.seen` holds keyed fingerprints of notes already read). About $0.10
 a call, more for a block review. Bump `VERSION` in `coach.mjs` when the prompt or rules

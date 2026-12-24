@@ -45,7 +45,7 @@ export function blockScore(plan, metrics, logged, today) {
       if (ran) done++;
     });
   }
-  if (due) add('consistency', 'Sessions run', done / due, done + ' of ' + due + ' planned sessions');
+  if (due) add('consistency', 'Sesiones cumplidas', done / due, done + ' de ' + due + ' sesiones del plan');
 
   /* volume: finished weeks only; 10% over scores 0.8, 50% over scores 0 */
   const finished = metrics.weeks.slice(first, now).filter((w) => w.planned > 0);
@@ -54,8 +54,8 @@ export function blockScore(plan, metrics, logged, today) {
       const r = w.actual / w.planned;
       return r <= 1 ? r : 1 - (r - 1) * 2;
     });
-    add('volume', 'Weekly volume', s.reduce((a, b) => a + clamp(b), 0) / s.length,
-        finished.map((w) => 'wk ' + w.n + ' ' + Math.round(w.actual) + '/' + w.planned).join(' · '));
+    add('volume', 'Millas por semana', s.reduce((a, b) => a + clamp(b), 0) / s.length,
+        finished.map((w) => 'sem ' + w.n + ' ' + Math.round(w.actual) + '/' + w.planned).join(' · '));
   }
 
   /* long run: 90–115% of plan is full marks; past the cap is zero */
@@ -67,8 +67,8 @@ export function blockScore(plan, metrics, logged, today) {
       const r = L.mi / L.planned;
       return r < 0.9 ? r / 0.9 : r <= 1.15 ? 1 : 1 - (r - 1.15) * 2;
     });
-    add('longrun', 'Long runs vs plan', s.reduce((a, b) => a + clamp(b), 0) / s.length,
-        longs.map((w) => 'wk ' + w.n + ' ' + w.long.mi.toFixed(1) + ' vs ' + w.long.planned).join(' · '));
+    add('longrun', 'Fondos según el plan', s.reduce((a, b) => a + clamp(b), 0) / s.length,
+        longs.map((w) => 'sem ' + w.n + ' ' + w.long.mi.toFixed(1) + ' vs ' + w.long.planned).join(' · '));
   }
 
   /* quality: reps within the interval range, 5 s/mi either side */
@@ -79,7 +79,7 @@ export function blockScore(plan, metrics, logged, today) {
   if (range && sessions.length) {
     let inside = 0, all = 0;
     sessions.forEach((x) => x.reps.forEach((r) => { all++; if (r.pace >= range[0] - 5 && r.pace <= range[1] + 5) inside++; }));
-    add('quality', 'Interval reps on pace', inside / all, inside + ' of ' + all + ' reps in ' + ip.pace + '/mi');
+    add('quality', 'Repeticiones a ritmo', inside / all, inside + ' de ' + all + ' repeticiones en ' + ip.pace + '/mi');
   }
 
   /* intensity: easy share of HR time against 80% */
@@ -88,7 +88,7 @@ export function blockScore(plan, metrics, logged, today) {
   const tot = z.reduce((a, b) => a + b, 0);
   if (tot > 0) {
     const easy = (z[0] + z[1]) / tot;
-    add('intensity', 'Easy share (80/20)', easy / 0.8, Math.round(easy * 100) + '% of HR time in Z1–Z2');
+    add('intensity', 'Parte fácil (80/20)', easy / 0.8, Math.round(easy * 100) + '% del tiempo en Z1–Z2');
   }
 
   /* load: 0.8–1.3 is full marks; a low ratio is fine in a down phase */
@@ -97,7 +97,7 @@ export function blockScore(plan, metrics, logged, today) {
     const phase = plan.weeks[Math.min(now, plan.weeks.length - 1)].phase;
     const easing = /taper|recovery/.test(phase);
     const v = a > 1.5 ? 0 : a > 1.3 ? 0.5 : a >= 0.8 ? 1 : easing ? 1 : 0.6;
-    add('load', 'Training load', v, a + '× (safe band 0.8–1.3)');
+    add('load', 'Carga de entrenamiento', v, a + '× (zona segura 0.8–1.3)');
   }
 
   if (!parts.length) return null;
